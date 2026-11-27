@@ -8,11 +8,25 @@ const STAT_CARDS = [
   { key: "totalProviders", label: "Providers", icon: "🛠️" },
   { key: "pendingVerifications", label: "Pending Verifications", icon: "⏳" },
   { key: "totalBookings", label: "Bookings", icon: "📅" },
+  { key: "estimatedRevenue", label: "Revenue (₹, completed jobs)", icon: "💰" },
+  { key: "avgProviderRating", label: "Avg Provider Rating", icon: "⭐" },
 ];
+
+const STATUS_LABELS = {
+  pending: "Pending",
+  accepted: "Accepted",
+  rejected: "Rejected",
+  in_progress: "In Progress",
+  completed: "Completed",
+  reviewed: "Reviewed",
+  cancelled: "Cancelled",
+};
 
 export default function AdminDashboard() {
   const [tab, setTab] = useState("Overview");
   const [stats, setStats] = useState(null);
+  const [bookingsByStatus, setBookingsByStatus] = useState({});
+  const [topCategories, setTopCategories] = useState([]);
   const [recentBookings, setRecentBookings] = useState([]);
   const [users, setUsers] = useState([]);
   const [providers, setProviders] = useState([]);
@@ -25,6 +39,8 @@ export default function AdminDashboard() {
       .get("/admin/dashboard")
       .then((res) => {
         setStats(res.data.stats);
+        setBookingsByStatus(res.data.bookingsByStatus || {});
+        setTopCategories(res.data.topCategories || []);
         setRecentBookings(res.data.recentBookings);
       })
       .catch((err) => setError(getErrorMessage(err)));
@@ -130,7 +146,7 @@ export default function AdminDashboard() {
       {/* Overview */}
       {tab === "Overview" && (
         <>
-          <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="mt-6 grid grid-cols-2 lg:grid-cols-3 gap-4">
             {(stats
               ? STAT_CARDS
               : STAT_CARDS.map((c) => ({ ...c, key: null }))
@@ -143,6 +159,63 @@ export default function AdminDashboard() {
                 <div className="text-sm text-slate-500">{card.label}</div>
               </div>
             ))}
+          </div>
+
+          {/* Analytics row */}
+          <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-white rounded-xl border border-slate-200 p-5">
+              <h3 className="font-semibold text-slate-900 mb-3">Bookings by status</h3>
+              {Object.keys(bookingsByStatus).length === 0 ? (
+                <p className="text-sm text-slate-500">No bookings yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {Object.entries(bookingsByStatus)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([status, n]) => {
+                      const total = stats?.totalBookings || 1;
+                      return (
+                        <div key={status} className="flex items-center gap-3 text-sm">
+                          <span className="w-24 text-slate-600 shrink-0">
+                            {STATUS_LABELS[status] || status}
+                          </span>
+                          <div className="flex-1 h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-brand-500"
+                              style={{ width: `${Math.round((n / total) * 100)}%` }}
+                            />
+                          </div>
+                          <span className="w-8 text-right font-medium text-slate-800">{n}</span>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white rounded-xl border border-slate-200 p-5">
+              <h3 className="font-semibold text-slate-900 mb-3">Top service categories</h3>
+              {topCategories.length === 0 ? (
+                <p className="text-sm text-slate-500">No bookings yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {topCategories.map((c) => {
+                    const max = topCategories[0]?.count || 1;
+                    return (
+                      <div key={c.name} className="flex items-center gap-3 text-sm">
+                        <span className="w-28 text-slate-600 shrink-0 truncate">{c.name}</span>
+                        <div className="flex-1 h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-amber-400"
+                            style={{ width: `${Math.round((c.count / max) * 100)}%` }}
+                          />
+                        </div>
+                        <span className="w-8 text-right font-medium text-slate-800">{c.count}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           <h3 className="mt-8 font-semibold text-slate-900">Recent bookings</h3>

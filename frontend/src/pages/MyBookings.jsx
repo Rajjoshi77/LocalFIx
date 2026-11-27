@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api";
+import StarRating from "../components/StarRating.jsx";
 
 const STATUS_STYLES = {
   pending: "bg-amber-100 text-amber-700",
@@ -34,6 +35,9 @@ export const StatusBadge = ({ status }) => (
 export default function MyBookings() {
   const [bookings, setBookings] = useState(null);
   const [error, setError] = useState("");
+  const [reviewFor, setReviewFor] = useState(null); // booking id
+  const [reviewForm, setReviewForm] = useState({ rating: 0, comment: "" });
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   const load = () =>
     api
@@ -44,6 +48,34 @@ export default function MyBookings() {
   useEffect(() => {
     load();
   }, []);
+
+  const openReview = (booking) => {
+    setReviewFor(booking._id);
+    setReviewForm({ rating: 0, comment: "" });
+  };
+
+  const submitReview = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (!reviewForm.rating) {
+      setError("Please select a star rating");
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      await api.post("/reviews", {
+        bookingId: reviewFor,
+        rating: reviewForm.rating,
+        comment: reviewForm.comment,
+      });
+      setReviewFor(null);
+      load();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   const cancel = async (id) => {
     if (!window.confirm("Cancel this booking?")) return;
@@ -123,6 +155,14 @@ export default function MyBookings() {
             </div>
 
             <div className="mt-4 flex gap-2 justify-end">
+              {b.status === "completed" && (
+                <button
+                  onClick={() => openReview(b)}
+                  className="text-sm px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-medium"
+                >
+                  ⭐ Rate this service
+                </button>
+              )}
               <Link
                 to={`/booking/${b.providerId?._id}`}
                 className="text-sm px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100"
@@ -138,6 +178,45 @@ export default function MyBookings() {
                 </button>
               )}
             </div>
+
+            {reviewFor === b._id && (
+              <form
+                onSubmit={submitReview}
+                className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-medium text-slate-700">Your rating:</span>
+                  <StarRating
+                    value={reviewForm.rating}
+                    onChange={(n) => setReviewForm({ ...reviewForm, rating: n })}
+                  />
+                </div>
+                <textarea
+                  rows={2}
+                  value={reviewForm.comment}
+                  onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
+                  placeholder="How was the service? (optional)"
+                  maxLength={1000}
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                />
+                <div className="flex gap-2 justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setReviewFor(null)}
+                    className="text-sm px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingReview}
+                    className="text-sm px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white disabled:opacity-60"
+                  >
+                    {submittingReview ? "Submitting…" : "Submit review"}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         ))}
       </div>

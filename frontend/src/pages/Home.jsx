@@ -23,6 +23,24 @@ export default function Home() {
   const [service, setService] = useState("");
   const [location, setLocation] = useState("Ahmedabad");
   const navigate = useNavigate();
+  const [problem, setProblem] = useState("");
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestion, setSuggestion] = useState(null); // {name, slug, icon, matched, confidence}
+
+  const classifyProblem = async (e) => {
+    e.preventDefault();
+    if (!problem.trim()) return;
+    setSuggesting(true);
+    setSuggestion(null);
+    try {
+      const res = await api.post("/services/classify", { text: problem });
+      setSuggestion(res.data.suggestion);
+    } catch {
+      setSuggestion(null);
+    } finally {
+      setSuggesting(false);
+    }
+  };
 
   useEffect(() => {
     api
@@ -81,6 +99,53 @@ export default function Home() {
               Search
             </button>
           </form>
+        </div>
+      </section>
+
+      {/* AI service assistant */}
+      <section className="max-w-3xl mx-auto px-4 -mt-6 relative z-10">
+        <div className="bg-white rounded-xl border border-slate-200 shadow-lg p-5">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="w-6 h-6 rounded-lg bg-brand-600 text-white grid place-items-center text-xs font-bold">AI</span>
+            <h2 className="font-semibold text-slate-900 text-sm">Not sure which service you need?</h2>
+            <span className="ml-auto text-[10px] uppercase tracking-wide text-slate-400">beta</span>
+          </div>
+          <form onSubmit={classifyProblem} className="flex flex-col sm:flex-row gap-2">
+            <input
+              value={problem}
+              onChange={(e) => setProblem(e.target.value)}
+              placeholder="Describe your problem, e.g. 'My AC is running but not cooling'"
+              className="flex-1 px-4 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+            <button
+              type="submit"
+              disabled={suggesting}
+              className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium disabled:opacity-60"
+            >
+              {suggesting ? "Analyzing…" : "Get suggestion"}
+            </button>
+          </form>
+          {suggestion && (
+            <div className="mt-3 p-3 rounded-lg bg-brand-50 border border-brand-100 flex flex-wrap items-center gap-3">
+              <span className="text-xl">{CATEGORY_ICONS[suggestion.icon] || "🛠️"}</span>
+              <div className="text-sm">
+                <span className="text-slate-600">Sounds like </span>
+                <b className="text-brand-700">{suggestion.name}</b>
+                <span className="text-slate-400 text-xs"> · {Math.round(suggestion.confidence * 100)}% match</span>
+              </div>
+              <Link
+                to={`/search?category=${suggestion.slug}&lat=23.0225&lng=72.5714&area=Ahmedabad`}
+                className="ml-auto text-sm px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium"
+              >
+                Find providers →
+              </Link>
+            </div>
+          )}
+          {problem && !suggesting && suggestion === null && (
+            <p className="mt-3 text-xs text-slate-500">
+              Couldn't identify a service — try mentioning keywords like “AC”, “leak”, “fan” or “paint”.
+            </p>
+          )}
         </div>
       </section>
 

@@ -4,15 +4,43 @@ import Category from "../models/Category.js";
 import Booking from "../models/Booking.js";
 import { asyncHandler, ApiError } from "../utils/helpers.js";
 
-// GET /api/admin/dashboard - platform statistics
+// GET /api/admin/dashboard - platform statistics & analytics
 export const getDashboard = asyncHandler(async (req, res) => {
-  const [totalCustomers, totalProviders, pendingVerifications, totalBookings] =
+  const [totalCustomers, totalProviders, pendingVerifications, totalBookings, bookings] =
     await Promise.all([
       User.countDocuments({ role: "customer" }),
       User.countDocuments({ role: "provider" }),
       Provider.countDocuments({ verificationStatus: "pending" }),
       Booking.countDocuments(),
+      Booking.find().populate("categoryId", "name").select("status estimatedPrice categoryId"),
     ]);
+
+  // Bookings by status
+  const bookingsByStatus = {};
+  for (const b of bookings) {
+    bookingsByStatus[b.status] = (bookingsByStatus[b.status] || 0) + 1;
+  }
+
+  // Top categories by booking volume
+  const categoryCounts = {};
+  for (const b of bookings) {
+    const name = b.categoryId?.name || "Unknown";
+    categoryCounts[name] = (categoryCounts[name] || 0) + 1;
+  }
+  const topCategories = Object.entries(categoryCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name, count]) => ({ name, count }));
+
+  // Estimated platform revenue (cash-on-service, completed jobs)
+  const estimatedRevenue = bookings
+    .filter((b) => ["completed", "reviewed"].includes(b.status))
+    .reduce((sum, b) => sum + (b.estimatedPrice || 0), 0);
+
+  const avgProviderRating =
+    Math.round(
+      (await Provider.aggregate([{ $match: { isVerified: true } }, { $group: { _id: null, avg: { $avg: "$averageRating" } } }]))[0]?.avg * 10
+    ) / 10 || 0;
 
   const recentBookings = await Booking.find()
     .sort({ createdAt: -1 })
@@ -23,7 +51,16 @@ export const getDashboard = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    stats: { totalCustomers, totalProviders, pendingVerifications, totalBookings },
+    stats: {
+      totalCustomers,
+      totalProviders,
+      pendingVerifications,
+      totalBookings,
+      estimatedRevenue,
+      avgProviderRating,
+    },
+    bookingsByStatus,
+    topCategories,
     recentBookings,
   });
 });
