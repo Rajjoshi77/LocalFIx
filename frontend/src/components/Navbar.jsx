@@ -3,7 +3,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import NotificationsBell from "./NotificationsBell.jsx";
 
 export default function Navbar() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, providerProfile, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -35,9 +35,26 @@ export default function Navbar() {
               <NotificationsBell />
               <Link
                 to="/dashboard"
-                className="text-sm font-medium text-slate-700 hover:text-brand-600"
+                className="flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-brand-600"
+                title="My profile"
               >
-                {user.name}
+                <span className="w-8 h-8 rounded-full overflow-hidden bg-brand-100 grid place-items-center text-xs font-bold text-brand-700 shrink-0">
+                  {providerProfile?.photo ? (
+                    <img
+                      src={providerProfile.photo}
+                      alt={user.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    user.name
+                      ?.split(" ")
+                      .map((w) => w[0])
+                      .slice(0, 2)
+                      .join("")
+                      .toUpperCase() || "U"
+                  )}
+                </span>
+                <span className="hidden sm:inline">{user.name}</span>
               </Link>
               <button
                 onClick={handleLogout}

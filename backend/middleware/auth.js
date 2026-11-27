@@ -30,6 +30,24 @@ export const protect = async (req, res, next) => {
   }
 };
 
+// Attach user if a valid token is present, but never reject the request.
+// Used on public routes where logged-in owners/admins should see more than guests.
+export const optionalAuth = async (req, _res, next) => {
+  try {
+    let token = req.cookies?.token;
+    const header = req.headers.authorization;
+    if (!token && header?.startsWith("Bearer ")) token = header.split(" ")[1];
+    if (token) {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const user = await User.findById(decoded.id);
+      if (user && !user.isBlocked) req.user = user;
+    }
+  } catch {
+    // Invalid/expired token -> stay anonymous, request continues
+  }
+  next();
+};
+
 // Restrict route to specific roles
 export const authorize = (...roles) => (req, res, next) => {
   if (!roles.includes(req.user.role)) {

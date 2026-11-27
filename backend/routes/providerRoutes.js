@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { protect, authorize } from "../middleware/auth.js";
+import { protect, authorize, optionalAuth } from "../middleware/auth.js";
 import { uploadPhoto } from "../middleware/upload.js";
 import {
   getMyProfile,
@@ -29,8 +29,8 @@ router.post(
 // Provider's incoming bookings
 router.get("/me/bookings", protect, authorize("provider"), getProviderBookings);
 
-// Public profile
+// Public profile (optional auth so owners/admins can preview unverified profiles)
 router.get("/:id/slots", getAvailableSlots);
-router.get("/:id", getPublicProfile);
+router.get("/:id", optionalAuth, getPublicProfile);
 
 export default router;

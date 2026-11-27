@@ -56,9 +56,32 @@ export default function Dashboard() {
   return (
     <div className="max-w-6xl mx-auto px-4 py-10">
       <div className="rounded-xl bg-brand-600 text-white p-8">
-        <p className="text-brand-100 text-sm">Welcome back,</p>
-        <h1 className="text-3xl font-bold mt-1">{user.name}</h1>
+        <div className="flex items-start gap-5">
+          <div className="w-20 h-20 rounded-full overflow-hidden bg-white/15 grid place-items-center text-2xl font-bold shrink-0 border-2 border-white/30">
+            {providerProfile?.photo ? (
+              <img
+                src={providerProfile.photo}
+                alt={user.name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span>
+                {user.name
+                  ?.split(" ")
+                  .map((w) => w[0])
+                  .slice(0, 2)
+                  .join("")
+                  .toUpperCase() || "U"}
+              </span>
+            )}
+          </div>
+          <div>
+            <p className="text-brand-100 text-sm">Welcome back,</p>
+            <h1 className="text-3xl font-bold mt-1">{user.name}</h1>
+          </div>
+        </div>
         <div className="mt-3 flex flex-wrap gap-2 text-sm">
+          {/* role badges */}
           <span className="px-3 py-1 rounded-full bg-white/15 capitalize">{user.role}</span>
           <span className="px-3 py-1 rounded-full bg-white/15">{user.email}</span>
           {user.address?.area && (
