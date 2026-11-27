@@ -49,6 +49,11 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Used by pages to keep the cached provider profile in sync after updates
+  const updateProviderProfile = (profile) => setProviderProfile(profile);
+  const updateUser = (updates) =>
+    setUser((prev) => (prev ? { ...prev, ...updates } : prev));
+
   const value = {
     user,
     providerProfile,
@@ -57,6 +62,8 @@ export const AuthProvider = ({ children }) => {
     register,
     login,
     logout,
+    setProviderProfile: updateProviderProfile,
+    setUser: updateUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
