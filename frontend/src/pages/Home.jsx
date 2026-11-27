@@ -198,19 +198,28 @@ export default function Home() {
         <div className="mt-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {categories.length === 0
             ? [...Array(6)].map((_, i) => (
-                <div key={i} className="h-28 rounded-xl bg-slate-200 animate-pulse" />
+                <div key={i} className="h-44 rounded-xl bg-slate-200 animate-pulse" />
               ))
             : categories.map((c) => (
                 <Link
                   key={c._id}
                   to={`/search?category=${c.slug}&lat=23.0225&lng=72.5714&area=Ahmedabad`}
-                  className="group bg-white rounded-xl border border-slate-200 p-5 text-center hover:border-brand-400 hover:shadow-lg transition-all"
+                  className="group relative overflow-hidden bg-slate-900 rounded-xl border border-slate-200 hover:shadow-lg transition-all h-44 block"
                 >
-                  <div className="text-3xl mb-2">
-                    {CATEGORY_ICONS[c.icon] || "🛠️"}
-                  </div>
-                  <div className="font-medium text-slate-800 group-hover:text-brand-600">
-                    {c.name}
+                  <img
+                    src={c.image || `/images/categories/${c.slug}.jpg`}
+                    alt={c.name}
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/30 to-slate-900/10" />
+                  <div className="relative h-full flex flex-col justify-end p-4 text-white">
+                    <div className="text-2xl drop-shadow">{CATEGORY_ICONS[c.icon] || "🛠️"}</div>
+                    <div className="mt-1 font-semibold">{c.name}</div>
+                    <div className="text-xs text-slate-200/90 mt-0.5 line-clamp-2">{c.description}</div>
                   </div>
                 </Link>
               ))}
@@ -255,20 +264,33 @@ export default function Home() {
       </section>
 
       {/* CTA for providers */}
-      <section className="max-w-6xl mx-auto px-4 pb-14 text-center">
-        <h2 className="text-2xl font-bold text-slate-900">
-          Are you a service professional?
-        </h2>
-        <p className="text-slate-500 mt-2 max-w-xl mx-auto">
-          Join LocalFix to reach new customers in your area, manage bookings and
-          grow your business.
-        </p>
-        <Link
-          to="/register"
-          className="inline-block mt-6 px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium"
-        >
-          Register as a Provider
-        </Link>
+      <section className="max-w-6xl mx-auto px-4 pb-14">
+        <div className="rounded-2xl overflow-hidden bg-slate-900 grid grid-cols-1 md:grid-cols-2">
+          <div className="relative min-h-56">
+            <img
+              src="/images/categories/handshake.jpg"
+              alt="Trusted professionals"
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-900/60 to-transparent md:bg-gradient-to-r" />
+          </div>
+          <div className="p-8 md:p-10 flex flex-col justify-center">
+            <h2 className="text-2xl font-bold text-white">
+              Are you a service professional?
+            </h2>
+            <p className="text-slate-300 mt-3 leading-relaxed">
+              Join LocalFix to reach new customers in your area, manage bookings
+              and grow your business — free to get started.
+            </p>
+            <Link
+              to="/register"
+              className="mt-6 self-start px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium"
+            >
+              Register as a Provider
+            </Link>
+          </div>
+        </div>
       </section>
     </>
   );

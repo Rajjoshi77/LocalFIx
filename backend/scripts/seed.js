@@ -5,12 +5,12 @@ import Category from "../models/Category.js";
 import User from "../models/User.js";
 
 const categories = [
-  { name: "Electrician", description: "Electrical repairs, wiring, fans, switchboards and appliance fixes", icon: "zap" },
-  { name: "Plumber", description: "Leakages, taps, pipes, water tanks and bathroom fittings", icon: "droplets" },
-  { name: "AC Repair", description: "AC servicing, gas refill, installation and cooling issues", icon: "wind" },
-  { name: "Home Cleaning", description: "Deep cleaning, bathroom, kitchen and sofa cleaning", icon: "sparkles" },
-  { name: "Carpenter", description: "Furniture repair, door hinges, wardrobes and woodwork", icon: "hammer" },
-  { name: "Painting", description: "Interior and exterior painting, putty, polish and texture work", icon: "paintbrush" },
+  { name: "Electrician", description: "Electrical repairs, wiring, fans, switchboards and appliance fixes", icon: "zap", image: "/images/categories/electrician.jpg" },
+  { name: "Plumber", description: "Leakages, taps, pipes, water tanks and bathroom fittings", icon: "droplets", image: "/images/categories/plumber.jpg" },
+  { name: "AC Repair", description: "AC servicing, gas refill, installation and cooling issues", icon: "wind", image: "/images/categories/ac-repair.jpg" },
+  { name: "Home Cleaning", description: "Deep cleaning, bathroom, kitchen and sofa cleaning", icon: "sparkles", image: "/images/categories/home-cleaning.jpg" },
+  { name: "Carpenter", description: "Furniture repair, door hinges, wardrobes and woodwork", icon: "hammer", image: "/images/categories/carpenter.jpg" },
+  { name: "Painting", description: "Interior and exterior painting, putty, polish and texture work", icon: "paintbrush", image: "/images/categories/painting.jpg" },
 ];
 
 const run = async () => {
@@ -20,7 +20,12 @@ const run = async () => {
     const slug = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     const exists = await Category.findOne({ slug });
     if (exists) {
-      console.log(`- ${c.name} already exists, skipping`);
+      // keep description/icon fresh and ensure the category image is set
+      await Category.updateOne(
+        { _id: exists._id },
+        { $set: { description: c.description, icon: c.icon, image: c.image } }
+      );
+      console.log(`~ updated category: ${c.name}`);
     } else {
       await Category.create(c);
       console.log(`+ created category: ${c.name}`);
