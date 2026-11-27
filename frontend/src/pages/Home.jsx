@@ -1,0 +1,149 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import api from "../services/api";
+
+const CATEGORY_ICONS = {
+  zap: "⚡",
+  droplets: "💧",
+  wind: "❄️",
+  sparkles: "✨",
+  hammer: "🔨",
+  paintbrush: "🎨",
+};
+
+const HOW_IT_WORKS = [
+  { step: 1, title: "Choose a service", text: "Pick what you need – electrician, plumber, AC repair and more." },
+  { step: 2, title: "Share your location", text: "We find verified professionals near you within your area." },
+  { step: 3, title: "Compare & pick", text: "Check ratings, experience, price and availability before booking." },
+  { step: 4, title: "Book a slot", text: "Choose a date and time. Track your booking until it's done." },
+];
+
+export default function Home() {
+  const [categories, setCategories] = useState([]);
+  const [service, setService] = useState("");
+  const [location, setLocation] = useState("Ahmedabad");
+
+  useEffect(() => {
+    api
+      .get("/services")
+      .then((res) => setCategories(res.data.categories))
+      .catch(() => setCategories([]));
+  }, []);
+
+  return (
+    <>
+      {/* Hero */}
+      <section className="bg-gradient-to-b from-brand-950 via-brand-900 to-brand-800 text-white">
+        <div className="max-w-6xl mx-auto px-4 py-20 text-center">
+          <h1 className="text-4xl md:text-5xl font-bold leading-tight">
+            Find Trusted Professionals
+            <br />
+            <span className="text-brand-200">Near You</span>
+          </h1>
+          <p className="mt-4 text-brand-100 max-w-2xl mx-auto">
+            Electricians, plumbers, AC technicians and more – verified, rated and
+            available when you need them.
+          </p>
+
+          {/* Search bar */}
+          <form
+            onSubmit={(e) => e.preventDefault()}
+            className="mt-8 max-w-2xl mx-auto bg-white rounded-xl p-2 flex flex-col sm:flex-row gap-2 shadow-xl"
+          >
+            <select
+              value={service}
+              onChange={(e) => setService(e.target.value)}
+              className="flex-1 px-4 py-3 rounded-lg text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              <option value="">Select a service…</option>
+              {categories.map((c) => (
+                <option key={c._id} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <input
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="Your location"
+              className="flex-1 px-4 py-3 rounded-lg text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+            <button
+              type="submit"
+              className="px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 font-medium transition-colors"
+            >
+              Search
+            </button>
+          </form>
+        </div>
+      </section>
+
+      {/* Categories */}
+      <section id="categories" className="max-w-6xl mx-auto px-4 py-14">
+        <h2 className="text-2xl font-bold text-slate-900 text-center">
+          Popular Services
+        </h2>
+        <p className="text-slate-500 text-center mt-2">
+          What do you need help with today?
+        </p>
+        <div className="mt-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          {categories.length === 0
+            ? [...Array(6)].map((_, i) => (
+                <div key={i} className="h-28 rounded-xl bg-slate-200 animate-pulse" />
+              ))
+            : categories.map((c) => (
+                <Link
+                  key={c._id}
+                  to="/register"
+                  className="group bg-white rounded-xl border border-slate-200 p-5 text-center hover:border-brand-400 hover:shadow-lg transition-all"
+                >
+                  <div className="text-3xl mb-2">
+                    {CATEGORY_ICONS[c.icon] || "🛠️"}
+                  </div>
+                  <div className="font-medium text-slate-800 group-hover:text-brand-600">
+                    {c.name}
+                  </div>
+                </Link>
+              ))}
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section id="how-it-works" className="bg-white border-y border-slate-200">
+        <div className="max-w-6xl mx-auto px-4 py-14">
+          <h2 className="text-2xl font-bold text-slate-900 text-center">
+            How It Works
+          </h2>
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {HOW_IT_WORKS.map((s) => (
+              <div key={s.step} className="p-6 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="w-9 h-9 rounded-full bg-brand-600 text-white grid place-items-center font-bold mb-4">
+                  {s.step}
+                </div>
+                <h3 className="font-semibold text-slate-900">{s.title}</h3>
+                <p className="text-sm text-slate-500 mt-2">{s.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA for providers */}
+      <section id="top-pros" className="max-w-6xl mx-auto px-4 py-14 text-center">
+        <h2 className="text-2xl font-bold text-slate-900">
+          Are you a service professional?
+        </h2>
+        <p className="text-slate-500 mt-2 max-w-xl mx-auto">
+          Join LocalFix to reach new customers in your area, manage bookings and
+          grow your business.
+        </p>
+        <Link
+          to="/register"
+          className="inline-block mt-6 px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium"
+        >
+          Register as a Provider
+        </Link>
+      </section>
+    </>
+  );
+}
