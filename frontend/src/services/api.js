@@ -13,10 +13,11 @@ api.interceptors.request.use((config) => {
 });
 
 // On 401, clear session state and redirect to login
+// (except for the initial /auth/me session check – public pages must stay public)
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    if (err.response?.status === 401 && !err.config?.url?.includes("/auth/me")) {
       localStorage.removeItem("token");
       if (!window.location.pathname.includes("/login")) {
         window.location.href = "/login";

@@ -6,7 +6,11 @@ const ROLE_CARDS = {
     title: "Customer Dashboard",
     description: "Search for services, book appointments and track your requests.",
     links: [
-      { label: "Find Services", to: null, note: "Coming next – search & providers" },
+      {
+        label: "Find Services",
+        to: "/search",
+        note: "Search verified providers near you and compare",
+      },
       { label: "My Bookings", to: null, note: "Coming next – booking system" },
       { label: "My Profile", to: null, note: "Profile editing coming next" },
     ],

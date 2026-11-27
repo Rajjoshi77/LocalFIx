@@ -6,9 +6,13 @@ import {
   updateMyProfile,
   uploadPhoto as uploadPhotoHandler,
   getPublicProfile,
+  searchProviders,
 } from "../controllers/providerController.js";
 
 const router = Router();
+
+// Search (public)
+router.get("/", searchProviders);
 
 // Own profile (provider only)
 router.get("/me", protect, authorize("provider"), getMyProfile);

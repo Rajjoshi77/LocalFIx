@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
 
 const CATEGORY_ICONS = {
@@ -22,6 +22,7 @@ export default function Home() {
   const [categories, setCategories] = useState([]);
   const [service, setService] = useState("");
   const [location, setLocation] = useState("Ahmedabad");
+  const navigate = useNavigate();
 
   useEffect(() => {
     api
@@ -47,7 +48,12 @@ export default function Home() {
 
           {/* Search bar */}
           <form
-            onSubmit={(e) => e.preventDefault()}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const params = new URLSearchParams({ lat: "23.0225", lng: "72.5714", area: location || "Ahmedabad" });
+              if (service) params.set("category", service);
+              navigate(`/search?${params.toString()}`);
+            }}
             className="mt-8 max-w-2xl mx-auto bg-white rounded-xl p-2 flex flex-col sm:flex-row gap-2 shadow-xl"
           >
             <select
@@ -94,7 +100,7 @@ export default function Home() {
             : categories.map((c) => (
                 <Link
                   key={c._id}
-                  to="/register"
+                  to={`/search?category=${c.slug}&lat=23.0225&lng=72.5714&area=Ahmedabad`}
                   className="group bg-white rounded-xl border border-slate-200 p-5 text-center hover:border-brand-400 hover:shadow-lg transition-all"
                 >
                   <div className="text-3xl mb-2">

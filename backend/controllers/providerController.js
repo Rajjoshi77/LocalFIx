@@ -1,5 +1,7 @@
 import Provider from "../models/Provider.js";
-import { asyncHandler, ApiError } from "../utils/helpers.js";
+import Category from "../models/Category.js";
+import mongoose from "mongoose";
+import { asyncHandler, ApiError, haversineKm } from "../utils/helpers.js";
 
 // GET /api/providers/me - provider's own profile
 export const getMyProfile = asyncHandler(async (req, res) => {
@@ -67,6 +69,85 @@ export const uploadPhoto = asyncHandler(async (req, res) => {
   await provider.save();
 
   res.json({ success: true, photo: provider.photo });
+});
+
+// GET /api/providers - search & filter verified providers
+// Query: category (id or slug), lat, lng, radius (km), minRating, maxPrice, sort (smart|rating|price|distance)
+export const searchProviders = asyncHandler(async (req, res) => {
+  const {
+    category,
+    lat,
+    lng,
+    radius = 10,
+    minRating = 0,
+    maxPrice,
+    sort = "smart",
+  } = req.query;
+
+  const query = { isVerified: true };
+
+  // Category by id or slug
+  if (category) {
+    const cat = mongoose.isValidObjectId(category)
+      ? await Category.findById(category)
+      : await Category.findOne({ slug: category });
+    if (!cat) return res.json({ success: true, providers: [] });
+    query.categories = cat._id;
+  }
+
+  const latN = Number(lat);
+  const lngN = Number(lng);
+  const hasCoords = lat !== undefined && lng !== undefined && !isNaN(latN) && !isNaN(lngN);
+  const radiusKm = Math.min(Math.max(Number(radius) || 10, 1), 100);
+
+  // Geospatial filter with 2dsphere $near
+  if (hasCoords) {
+    query.location = {
+      $near: {
+        $geometry: { type: "Point", coordinates: [lngN, latN] },
+        $maxDistance: radiusKm * 1000,
+      },
+    };
+  }
+
+  if (Number(minRating) > 0) query.averageRating = { $gte: Number(minRating) };
+  if (maxPrice !== undefined && maxPrice !== "") {
+    query.startingPrice = { $lte: Number(maxPrice) };
+  }
+
+  const providers = await Provider.find(query)
+    .populate("categories", "name slug icon")
+    .populate("userId", "name")
+    .limit(50)
+    .lean();
+
+  // Distance + smart ranking score: 0.4*rating + 0.3*proximity + 0.2*availability + 0.1*experience
+  const results = providers.map((p) => {
+    const [pLng, pLat] = p.location?.coordinates || [];
+    const distanceKm = hasCoords ? haversineKm(latN, lngN, pLat, pLng) : null;
+    const R = (p.averageRating || 0) / 5;
+    const D = hasCoords ? Math.max(0, 1 - (distanceKm || 0) / radiusKm) : 0.5;
+    const A = p.availability?.isAvailable ? 1 : 0;
+    const E = Math.min(p.experience || 0, 10) / 10;
+    const score = 0.4 * R + 0.3 * D + 0.2 * A + 0.1 * E;
+    return { ...p, distanceKm: distanceKm !== null ? Math.round(distanceKm * 10) / 10 : null, score: Math.round(score * 1000) / 1000 };
+  });
+
+  switch (sort) {
+    case "rating":
+      results.sort((a, b) => b.averageRating - a.averageRating);
+      break;
+    case "price":
+      results.sort((a, b) => a.startingPrice - b.startingPrice);
+      break;
+    case "distance":
+      results.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+      break;
+    default: // smart
+      results.sort((a, b) => b.score - a.score);
+  }
+
+  res.json({ success: true, count: results.length, providers: results });
 });
 
 // GET /api/providers/:id - public provider profile
