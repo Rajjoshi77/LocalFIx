@@ -1,0 +1,106 @@
+import User from "../models/User.js";
+import Provider from "../models/Provider.js";
+import Category from "../models/Category.js";
+import Booking from "../models/Booking.js";
+import { asyncHandler, ApiError } from "../utils/helpers.js";
+
+// GET /api/admin/dashboard - platform statistics
+export const getDashboard = asyncHandler(async (req, res) => {
+  const [totalCustomers, totalProviders, pendingVerifications, totalBookings] =
+    await Promise.all([
+      User.countDocuments({ role: "customer" }),
+      User.countDocuments({ role: "provider" }),
+      Provider.countDocuments({ verificationStatus: "pending" }),
+      Booking.countDocuments(),
+    ]);
+
+  const recentBookings = await Booking.find()
+    .sort({ createdAt: -1 })
+    .limit(5)
+    .populate("customerId", "name")
+    .populate("categoryId", "name")
+    .populate("providerId", "businessName");
+
+  res.json({
+    success: true,
+    stats: { totalCustomers, totalProviders, pendingVerifications, totalBookings },
+    recentBookings,
+  });
+});
+
+// GET /api/admin/users
+export const getUsers = asyncHandler(async (req, res) => {
+  const users = await User.find().sort({ createdAt: -1 });
+  res.json({ success: true, users });
+});
+
+// PATCH /api/admin/users/:id/block - block or unblock a user
+export const setUserBlocked = asyncHandler(async (req, res) => {
+  const { isBlocked } = req.body;
+  if (typeof isBlocked !== "boolean") {
+    throw new ApiError(400, "isBlocked must be true or false");
+  }
+
+  const user = await User.findById(req.params.id);
+  if (!user) throw new ApiError(404, "User not found");
+  if (user.role === "admin") {
+    throw new ApiError(403, "Admin accounts cannot be blocked");
+  }
+  if (user._id.equals(req.user._id)) {
+    throw new ApiError(403, "You cannot block your own account");
+  }
+
+  user.isBlocked = isBlocked;
+  await user.save();
+  res.json({ success: true, user });
+});
+
+// GET /api/admin/providers - all providers with owner details
+export const getProviders = asyncHandler(async (req, res) => {
+  const providers = await Provider.find()
+    .populate("userId", "name email isBlocked")
+    .populate("categories", "name")
+    .sort({ createdAt: -1 });
+  res.json({ success: true, providers });
+});
+
+// PATCH /api/admin/providers/:id/verify - approve or reject verification
+export const verifyProvider = asyncHandler(async (req, res) => {
+  const { verificationStatus } = req.body;
+  if (!["approved", "rejected", "pending"].includes(verificationStatus)) {
+    throw new ApiError(400, "verificationStatus must be approved, rejected or pending");
+  }
+
+  const provider = await Provider.findById(req.params.id);
+  if (!provider) throw new ApiError(404, "Provider not found");
+
+  provider.verificationStatus = verificationStatus;
+  provider.isVerified = verificationStatus === "approved";
+  await provider.save();
+
+  res.json({ success: true, provider });
+});
+
+// POST /api/admin/categories - create a category
+export const createCategory = asyncHandler(async (req, res) => {
+  const { name, description, icon } = req.body;
+  if (!name || !name.trim()) throw new ApiError(400, "Category name is required");
+
+  const exists = await Category.findOne({
+    slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+  });
+  if (exists) throw new ApiError(409, "A category with this name already exists");
+
+  const category = await Category.create({ name: name.trim(), description, icon });
+  res.status(201).json({ success: true, category });
+});
+
+// DELETE /api/admin/categories/:id - soft delete (deactivate)
+export const deleteCategory = asyncHandler(async (req, res) => {
+  const category = await Category.findById(req.params.id);
+  if (!category) throw new ApiError(404, "Category not found");
+
+  category.isActive = false;
+  await category.save();
+  res.json({ success: true, message: `Category '${category.name}' deactivated` });
+});

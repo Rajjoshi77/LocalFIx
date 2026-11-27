@@ -5,28 +5,34 @@ const ROLE_CARDS = {
   customer: {
     title: "Customer Dashboard",
     description: "Search for services, book appointments and track your requests.",
-    next: [
-      { label: "Find Services", note: "Coming next – search & providers" },
-      { label: "My Bookings", note: "Coming next – booking system" },
-      { label: "My Profile", note: "Profile editing coming next" },
+    links: [
+      { label: "Find Services", to: null, note: "Coming next – search & providers" },
+      { label: "My Bookings", to: null, note: "Coming next – booking system" },
+      { label: "My Profile", to: null, note: "Profile editing coming next" },
     ],
   },
   provider: {
     title: "Provider Dashboard",
     description: "Manage your profile, availability, bookings and earnings.",
-    next: [
-      { label: "My Services", note: "Coming next – profile & pricing" },
-      { label: "Booking Requests", note: "Coming next – accept/reject" },
-      { label: "Availability", note: "Coming next – working hours" },
+    links: [
+      {
+        label: "My Services",
+        to: "/provider/profile",
+        note: "Set up your business profile, pricing and availability",
+      },
+      { label: "Booking Requests", to: null, note: "Coming next – accept/reject" },
+      { label: "Earnings", to: null, note: "Coming next" },
     ],
   },
   admin: {
     title: "Admin Dashboard",
     description: "Monitor users, verify providers and manage the platform.",
-    next: [
-      { label: "User Management", note: "Coming next" },
-      { label: "Provider Verification", note: "Coming next" },
-      { label: "Platform Statistics", note: "Coming next" },
+    links: [
+      {
+        label: "Open Admin Panel",
+        to: "/admin",
+        note: "Users, provider verification and categories",
+      },
     ],
   },
 };
@@ -59,22 +65,30 @@ export default function Dashboard() {
       <p className="text-slate-500 mt-8 mb-4">{card.description}</p>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {card.next.map((item) => (
-          <div
-            key={item.label}
-            className="bg-white rounded-xl border border-slate-200 p-6 opacity-90"
-          >
-            <h3 className="font-semibold text-slate-900">{item.label}</h3>
-            <p className="text-sm text-slate-500 mt-2">{item.note}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-10 text-center text-sm text-slate-500">
-        Week 1 foundation is live: authentication, roles and database are working.{" "}
-        <Link to="/" className="text-brand-600 hover:underline">
-          Back to home
-        </Link>
+        {card.links.map((item) => {
+          const inner = (
+            <>
+              <h3 className="font-semibold text-slate-900">{item.label}</h3>
+              <p className="text-sm text-slate-500 mt-2">{item.note}</p>
+            </>
+          );
+          return item.to ? (
+            <Link
+              key={item.label}
+              to={item.to}
+              className="bg-white rounded-xl border border-slate-200 p-6 hover:border-brand-400 hover:shadow-md transition-all"
+            >
+              {inner}
+            </Link>
+          ) : (
+            <div
+              key={item.label}
+              className="bg-white rounded-xl border border-slate-200 p-6 opacity-90"
+            >
+              {inner}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

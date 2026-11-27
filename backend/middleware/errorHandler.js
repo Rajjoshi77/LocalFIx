@@ -22,6 +22,15 @@ const errorHandler = (err, req, res, next) => {
     return res.status(400).json({ success: false, message: "Invalid id format" });
   }
 
+  // Multer upload errors
+  if (err.name === "MulterError") {
+    const message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "Image must be smaller than 5MB"
+        : `Upload error: ${err.message}`;
+    return res.status(400).json({ success: false, message });
+  }
+
   res.status(err.statusCode || 500).json({
     success: false,
     message: err.message || "Something went wrong on the server",

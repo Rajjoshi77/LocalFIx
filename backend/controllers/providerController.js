@@ -1,0 +1,87 @@
+import Provider from "../models/Provider.js";
+import { asyncHandler, ApiError } from "../utils/helpers.js";
+
+// GET /api/providers/me - provider's own profile
+export const getMyProfile = asyncHandler(async (req, res) => {
+  const provider = await Provider.findOne({ userId: req.user._id }).populate(
+    "categories",
+    "name slug icon"
+  );
+  if (!provider) throw new ApiError(404, "Provider profile not found");
+  res.json({ success: true, provider });
+});
+
+// PUT /api/providers/me - update provider's own profile
+export const updateMyProfile = asyncHandler(async (req, res) => {
+  const provider = await Provider.findOne({ userId: req.user._id });
+  if (!provider) throw new ApiError(404, "Provider profile not found");
+
+  const allowed = [
+    "businessName",
+    "description",
+    "experience",
+    "startingPrice",
+    "serviceRadius",
+    "serviceArea",
+    "availability",
+  ];
+  for (const key of allowed) {
+    if (req.body[key] !== undefined) provider[key] = req.body[key];
+  }
+
+  if (req.body.categories !== undefined) {
+    if (!Array.isArray(req.body.categories)) {
+      throw new ApiError(400, "categories must be an array of category ids");
+    }
+    provider.categories = req.body.categories;
+  }
+
+  if (req.body.coordinates !== undefined) {
+    const [lng, lat] = req.body.coordinates;
+    if (
+      !Array.isArray(req.body.coordinates) ||
+      typeof lng !== "number" ||
+      typeof lat !== "number" ||
+      lng < -180 ||
+      lng > 180 ||
+      lat < -90 ||
+      lat > 90
+    ) {
+      throw new ApiError(400, "coordinates must be [longitude, latitude]");
+    }
+    provider.location.coordinates = [lng, lat];
+  }
+
+  await provider.save();
+  await provider.populate("categories", "name slug icon");
+  res.json({ success: true, provider });
+});
+
+// POST /api/providers/me/photo - upload profile photo (multipart, field: photo)
+export const uploadPhoto = asyncHandler(async (req, res) => {
+  const provider = await Provider.findOne({ userId: req.user._id });
+  if (!provider) throw new ApiError(404, "Provider profile not found");
+  if (!req.file) throw new ApiError(400, "Please select an image file");
+
+  provider.photo = `/uploads/${req.file.filename}`;
+  await provider.save();
+
+  res.json({ success: true, photo: provider.photo });
+});
+
+// GET /api/providers/:id - public provider profile
+export const getPublicProfile = asyncHandler(async (req, res) => {
+  const provider = await Provider.findById(req.params.id)
+    .populate("categories", "name slug icon")
+    .populate("userId", "name");
+
+  if (!provider) throw new ApiError(404, "Provider not found");
+
+  // Unverified profiles are only visible to their owner and admins
+  const isOwner = provider.userId?._id?.toString() === req.user?._id?.toString();
+  if (!provider.isVerified && !isOwner && req.user?.role !== "admin") {
+    throw new ApiError(404, "Provider not found");
+  }
+
+  res.json({ success: true, provider });
+});

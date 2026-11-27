@@ -1,0 +1,328 @@
+import { useEffect, useState } from "react";
+import api, { getErrorMessage } from "../services/api";
+
+const TABS = ["Overview", "Users", "Providers", "Categories"];
+
+const STAT_CARDS = [
+  { key: "totalCustomers", label: "Customers", icon: "🏠" },
+  { key: "totalProviders", label: "Providers", icon: "🛠️" },
+  { key: "pendingVerifications", label: "Pending Verifications", icon: "⏳" },
+  { key: "totalBookings", label: "Bookings", icon: "📅" },
+];
+
+export default function AdminDashboard() {
+  const [tab, setTab] = useState("Overview");
+  const [stats, setStats] = useState(null);
+  const [recentBookings, setRecentBookings] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [providers, setProviders] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [newCategory, setNewCategory] = useState({ name: "", description: "", icon: "" });
+  const [error, setError] = useState("");
+
+  const loadDashboard = () =>
+    api
+      .get("/admin/dashboard")
+      .then((res) => {
+        setStats(res.data.stats);
+        setRecentBookings(res.data.recentBookings);
+      })
+      .catch((err) => setError(getErrorMessage(err)));
+
+  const loadUsers = () =>
+    api.get("/admin/users").then((res) => setUsers(res.data.users));
+
+  const loadProviders = () =>
+    api.get("/admin/providers").then((res) => setProviders(res.data.providers));
+
+  const loadCategories = () =>
+    api.get("/services").then((res) =>
+      // admin sees all categories incl. deactivated: fetch is active-only, fine for MVP
+      setCategories(res.data.categories)
+    );
+
+  useEffect(() => {
+    loadDashboard();
+  }, []);
+
+  useEffect(() => {
+    if (tab === "Users") loadUsers().catch((err) => setError(getErrorMessage(err)));
+    if (tab === "Providers") loadProviders().catch((err) => setError(getErrorMessage(err)));
+    if (tab === "Categories") loadCategories().catch((err) => setError(getErrorMessage(err)));
+  }, [tab]);
+
+  const toggleBlock = async (user) => {
+    setError("");
+    try {
+      await api.patch(`/admin/users/${user._id}/block`, { isBlocked: !user.isBlocked });
+      loadUsers();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  };
+
+  const setVerification = async (provider, status) => {
+    setError("");
+    try {
+      await api.patch(`/admin/providers/${provider._id}/verify`, { verificationStatus: status });
+      loadProviders();
+      loadDashboard();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  };
+
+  const addCategory = async (e) => {
+    e.preventDefault();
+    setError("");
+    try {
+      await api.post("/admin/categories", newCategory);
+      setNewCategory({ name: "", description: "", icon: "" });
+      loadCategories();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  };
+
+  const deactivateCategory = async (category) => {
+    setError("");
+    try {
+      await api.delete(`/admin/categories/${category._id}`);
+      loadCategories();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  };
+
+  const th = "px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide";
+  const td = "px-4 py-3 text-sm text-slate-700";
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-10">
+      <h1 className="text-2xl font-bold text-slate-900">Admin Dashboard</h1>
+      <p className="text-slate-500 mt-1 text-sm">
+        Monitor the platform, verify providers and manage categories.
+      </p>
+
+      {/* Tabs */}
+      <div className="mt-6 flex gap-1 border-b border-slate-200">
+        {TABS.map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
+              tab === t
+                ? "border-brand-600 text-brand-600"
+                : "border-transparent text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+
+      {error && (
+        <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+          {error}
+        </div>
+      )}
+
+      {/* Overview */}
+      {tab === "Overview" && (
+        <>
+          <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {(stats
+              ? STAT_CARDS
+              : STAT_CARDS.map((c) => ({ ...c, key: null }))
+            ).map((card) => (
+              <div key={card.label} className="bg-white rounded-xl border border-slate-200 p-5">
+                <div className="text-2xl">{card.icon}</div>
+                <div className="text-2xl font-bold text-slate-900 mt-2">
+                  {stats ? stats[card.key] : "…"}
+                </div>
+                <div className="text-sm text-slate-500">{card.label}</div>
+              </div>
+            ))}
+          </div>
+
+          <h3 className="mt-8 font-semibold text-slate-900">Recent bookings</h3>
+          {recentBookings.length === 0 ? (
+            <p className="text-sm text-slate-500 mt-2">
+              No bookings yet – they will appear here once customers start booking.
+            </p>
+          ) : (
+            <div className="mt-2 bg-white rounded-xl border border-slate-200 divide-y">
+              {recentBookings.map((b) => (
+                <div key={b._id} className={`${td} flex justify-between gap-4`}>
+                  <span>
+                    {b.customerId?.name || "Customer"} → {b.providerId?.businessName || "Provider"}
+                  </span>
+                  <span className="capitalize">{b.status}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Users */}
+      {tab === "Users" && (
+        <div className="mt-6 bg-white rounded-xl border border-slate-200 overflow-x-auto">
+          <table className="w-full min-w-[600px]">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th className={th}>Name</th>
+                <th className={th}>Email</th>
+                <th className={th}>Role</th>
+                <th className={th}>Status</th>
+                <th className={th}>Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {users.map((u) => (
+                <tr key={u._id}>
+                  <td className={`${td} font-medium`}>{u.name}</td>
+                  <td className={td}>{u.email}</td>
+                  <td className={`${td} capitalize`}>{u.role}</td>
+                  <td className={td}>
+                    <span
+                      className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        u.isBlocked
+                          ? "bg-red-100 text-red-700"
+                          : "bg-green-100 text-green-700"
+                      }`}
+                    >
+                      {u.isBlocked ? "Blocked" : "Active"}
+                    </span>
+                  </td>
+                  <td className={td}>
+                    {u.role !== "admin" && (
+                      <button
+                        onClick={() => toggleBlock(u)}
+                        className="text-sm px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100"
+                      >
+                        {u.isBlocked ? "Unblock" : "Block"}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Providers */}
+      {tab === "Providers" && (
+        <div className="mt-6 space-y-4">
+          {providers.map((p) => (
+            <div
+              key={p._id}
+              className="bg-white rounded-xl border border-slate-200 p-5 flex flex-wrap items-center gap-4 justify-between"
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-slate-100 grid place-items-center overflow-hidden text-xl">
+                  {p.photo ? (
+                    <img src={p.photo} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    "🛠️"
+                  )}
+                </div>
+                <div>
+                  <div className="font-semibold text-slate-900">{p.businessName}</div>
+                  <div className="text-sm text-slate-500">
+                    {p.userId?.name} · {p.userId?.email}
+                  </div>
+                  <div className="text-xs text-slate-400 mt-0.5">
+                    {p.categories?.map((c) => c.name).join(", ") || "No categories"} ·{" "}
+                    {p.experience} yrs · ₹{p.startingPrice}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${
+                    p.verificationStatus === "approved"
+                      ? "bg-green-100 text-green-700"
+                      : p.verificationStatus === "rejected"
+                      ? "bg-red-100 text-red-700"
+                      : "bg-amber-100 text-amber-700"
+                  }`}
+                >
+                  {p.verificationStatus}
+                </span>
+                {p.verificationStatus !== "approved" && (
+                  <button
+                    onClick={() => setVerification(p, "approved")}
+                    className="text-sm px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white"
+                  >
+                    Approve
+                  </button>
+                )}
+                {p.verificationStatus !== "rejected" && (
+                  <button
+                    onClick={() => setVerification(p, "rejected")}
+                    className="text-sm px-3 py-1.5 rounded-lg border border-red-300 text-red-600 hover:bg-red-50"
+                  >
+                    Reject
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Categories */}
+      {tab === "Categories" && (
+        <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <form onSubmit={addCategory} className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+            <h3 className="font-semibold text-slate-900">Add category</h3>
+            <input
+              required
+              value={newCategory.name}
+              onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
+              placeholder="Category name"
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+            <input
+              value={newCategory.description}
+              onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
+              placeholder="Description"
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+            <input
+              value={newCategory.icon}
+              onChange={(e) => setNewCategory({ ...newCategory, icon: e.target.value })}
+              placeholder="Icon name (e.g. zap, hammer)"
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium"
+            >
+              Add category
+            </button>
+          </form>
+
+          <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 divide-y">
+            {categories.map((c) => (
+              <div key={c._id} className="px-5 py-4 flex items-center justify-between gap-4">
+                <div>
+                  <div className="font-medium text-slate-900">{c.name}</div>
+                  <div className="text-sm text-slate-500">{c.description}</div>
+                </div>
+                <button
+                  onClick={() => deactivateCategory(c)}
+                  className="text-sm px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 shrink-0"
+                >
+                  Deactivate
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
