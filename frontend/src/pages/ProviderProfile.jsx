@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api, { getErrorMessage } from "../services/api";
+import api, { getErrorMessage } from "../services/api"
+import Reveal from "../components/Reveal.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const inputCls =
-  "w-full px-4 py-2.5 rounded-lg border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500";
+  "w-full px-4 py-2.5 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500";
 const labelCls = "block text-sm font-medium text-zinc-700 mb-1";
 
 export default function ProviderProfile() {
@@ -124,7 +125,8 @@ export default function ProviderProfile() {
     <div className="max-w-3xl mx-auto px-4 py-10">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900">My Services</h1>
+          <span className="text-xs font-mono uppercase tracking-widest text-brand-600">Provider profile</span>
+          <h1 className="text-3xl font-display font-medium tracking-tight text-zinc-900 mt-2">My Services</h1>
           <p className="text-zinc-500 mt-1 text-sm">
             Manage your business profile, pricing and availability.
           </p>
@@ -354,7 +356,7 @@ export default function ProviderProfile() {
         <button
           type="submit"
           disabled={saving}
-          className="px-6 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium disabled:opacity-60"
+          className="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-500 text-white font-medium disabled:opacity-60"
         >
           {saving ? "Saving…" : "Save profile"}
         </button>

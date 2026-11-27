@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api, { getErrorMessage } from "../services/api";
+import api, { getErrorMessage } from "../services/api"
+import Reveal from "../components/Reveal.jsx";
 import StarRating from "../components/StarRating.jsx";
 
 const STATUS_STYLES = {
@@ -92,8 +93,11 @@ export default function MyBookings() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold text-zinc-900">My Bookings</h1>
-      <p className="text-zinc-500 mt-1 text-sm">Track your upcoming and past service requests.</p>
+      <Reveal>
+        <span className="text-xs font-mono uppercase tracking-widest text-brand-600">Your activity</span>
+        <h1 className="text-3xl font-display font-medium tracking-tight text-zinc-900 mt-2">My Bookings</h1>
+        <p className="text-zinc-500 mt-1 text-sm">Track your upcoming and past service requests.</p>
+      </Reveal>
 
       {error && (
         <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
@@ -115,7 +119,7 @@ export default function MyBookings() {
           <p className="mt-4 font-medium text-zinc-700">No bookings yet</p>
           <Link
             to="/search"
-            className="inline-block mt-4 px-6 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium"
+            className="inline-block mt-4 px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-sm font-medium"
           >
             Find a service
           </Link>
@@ -197,7 +201,7 @@ export default function MyBookings() {
                   onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
                   placeholder="How was the service? (optional)"
                   maxLength={1000}
-                  className="w-full px-4 py-2.5 rounded-lg border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 <div className="flex gap-2 justify-end">
                   <button

@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api";
 
 const inputCls =
-  "w-full px-4 py-2.5 rounded-lg border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500";
+  "w-full px-4 py-2.5 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500";
 const labelCls = "block text-sm font-medium text-zinc-700 mb-1";
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
@@ -95,7 +95,7 @@ export default function Booking() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <div className="text-5xl">✅</div>
-        <h1 className="text-2xl font-bold text-zinc-900 mt-4">Booking request sent!</h1>
+        <h1 className="text-3xl font-display font-medium tracking-tight text-zinc-900 mt-4">Booking request sent!</h1>
         <p className="text-zinc-500 mt-2">
           {provider.businessName} will confirm shortly. Redirecting to your bookings…
         </p>
@@ -235,7 +235,7 @@ export default function Booking() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium disabled:opacity-60"
+          className="w-full py-3 rounded-full bg-brand-600 hover:bg-brand-500 text-white font-medium disabled:opacity-60"
         >
           {submitting ? "Sending request…" : "Request booking"}
         </button>

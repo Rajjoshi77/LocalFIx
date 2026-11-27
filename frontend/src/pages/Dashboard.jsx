@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { useAuth } from "../context/AuthContext.jsx";
+import { useAuth } from "../context/AuthContext.jsx"
+import Reveal from "../components/Reveal.jsx";
 
 const ROLE_CARDS = {
   customer: {
@@ -55,9 +56,10 @@ export default function Dashboard() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-10">
-      <div className="rounded-xl bg-brand-600 text-white p-8">
+      <Reveal>
+      <div className="rounded-2xl bg-brand-600 text-white p-8 shadow-sm">
         <div className="flex items-start gap-5">
-          <div className="w-20 h-20 rounded-full overflow-hidden bg-white/15 grid place-items-center text-2xl font-bold shrink-0 border-2 border-white/30">
+          <div className="w-20 h-20 rounded-full overflow-hidden bg-white/15 grid place-items-center text-3xl font-display font-medium tracking-tight shrink-0 border-2 border-white/30">
             {providerProfile?.photo ? (
               <img
                 src={providerProfile.photo}
@@ -77,7 +79,7 @@ export default function Dashboard() {
           </div>
           <div>
             <p className="text-brand-100 text-sm">Welcome back,</p>
-            <h1 className="text-3xl font-bold mt-1">{user.name}</h1>
+            <h1 className="text-4xl font-display font-medium tracking-tight mt-1">{user.name}</h1>
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-2 text-sm">
@@ -96,6 +98,7 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+      </Reveal>
 
       <p className="text-zinc-500 mt-8 mb-4">{card.description}</p>
 

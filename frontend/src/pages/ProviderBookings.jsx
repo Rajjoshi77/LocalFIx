@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import api, { getErrorMessage } from "../services/api";
+import api, { getErrorMessage } from "../services/api"
+import Reveal from "../components/Reveal.jsx";
 import { StatusBadge } from "./MyBookings.jsx";
 
 const FILTERS = ["all", "pending", "accepted", "in_progress", "completed"];
@@ -40,10 +41,13 @@ export default function ProviderBookings() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold text-zinc-900">Booking Requests</h1>
-      <p className="text-zinc-500 mt-1 text-sm">
-        Accept, reject and manage incoming service requests.
-      </p>
+      <Reveal>
+        <span className="text-xs font-mono uppercase tracking-widest text-brand-600">For providers</span>
+        <h1 className="text-3xl font-display font-medium tracking-tight text-zinc-900 mt-2">Booking Requests</h1>
+        <p className="text-zinc-500 mt-1 text-sm">
+          Accept, reject and manage incoming service requests.
+        </p>
+      </Reveal>
 
       <div className="mt-5 flex gap-2 flex-wrap">
         {FILTERS.map((f) => (

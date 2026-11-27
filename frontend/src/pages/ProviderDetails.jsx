@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
-import api, { getErrorMessage } from "../services/api";
+import api, { getErrorMessage } from "../services/api"
+import Reveal from "../components/Reveal.jsx";
 
 const Stars = ({ rating }) => (
   <span className="text-amber-400">
@@ -50,7 +51,8 @@ export default function ProviderDetails() {
       </Link>
 
       {/* Header card */}
-      <div className="mt-4 bg-white rounded-xl border border-zinc-200 p-6 flex flex-wrap gap-6 items-start">
+      <Reveal>
+      <div className="mt-4 bg-white rounded-2xl border border-zinc-200 p-6 flex flex-wrap gap-6 items-start shadow-sm">
         <div className="w-24 h-24 rounded-full bg-zinc-100 border border-zinc-200 overflow-hidden grid place-items-center text-3xl shrink-0">
           {provider.photo ? (
             <img src={provider.photo} alt={provider.businessName} className="w-full h-full object-cover" />
@@ -61,7 +63,7 @@ export default function ProviderDetails() {
 
         <div className="flex-1 min-w-[240px]">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl font-bold text-zinc-900">{provider.businessName}</h1>
+            <h1 className="text-3xl font-display font-medium tracking-tight text-zinc-900">{provider.businessName}</h1>
             {provider.isVerified && (
               <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-medium">
                 ✔ Verified
@@ -97,21 +99,22 @@ export default function ProviderDetails() {
 
         <div className="text-right">
           <div className="text-sm text-zinc-400">Starting from</div>
-          <div className="text-3xl font-bold text-zinc-900">₹{provider.startingPrice}</div>
+          <div className="text-4xl font-display font-medium tracking-tight text-zinc-900">₹{provider.startingPrice}</div>
           {provider.availability?.isAvailable ? (
             <Link
               to={`/booking/${provider._id}`}
-              className="mt-3 inline-block px-6 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm"
+              className="mt-3 inline-block px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-500 text-white font-medium text-sm"
             >
               Book Now
             </Link>
           ) : (
-            <span className="mt-3 inline-block px-6 py-2.5 rounded-lg bg-zinc-300 text-white font-medium text-sm cursor-not-allowed">
+            <span className="mt-3 inline-block px-7 py-2.5 rounded-full bg-zinc-300 text-white font-medium text-sm cursor-not-allowed">
               Unavailable
             </span>
           )}
         </div>
       </div>
+      </Reveal>
 
       {/* Description */}
       {provider.description && (

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
-import api, { getErrorMessage } from "../services/api";
+import api, { getErrorMessage } from "../services/api"
+import Reveal from "../components/Reveal.jsx";
 import ProviderCard from "../components/ProviderCard";
 import { AREAS } from "../utils/locations.js";
 
@@ -89,12 +90,15 @@ export default function Search() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
-      <h1 className="text-3xl md:text-4xl font-display font-medium tracking-tight text-zinc-900">
-        {activeCategory ? activeCategory.name : "All"} service providers
-      </h1>
-      <p className="text-zinc-500 text-sm mt-2">
-        Showing verified professionals near <b>{areaName}</b>, within {radius} km
-      </p>
+      <Reveal>
+        <span className="text-xs font-mono uppercase tracking-widest text-brand-600">Search results</span>
+        <h1 className="text-3xl md:text-4xl font-display font-medium tracking-tight text-zinc-900 mt-2">
+          {activeCategory ? activeCategory.name : "All"} service providers
+        </h1>
+        <p className="text-zinc-500 text-sm mt-2">
+          Showing verified professionals near <b>{areaName}</b>, within {radius} km
+        </p>
+      </Reveal>
 
       {/* Category chips */}
       <div className="mt-5 flex flex-wrap gap-2">

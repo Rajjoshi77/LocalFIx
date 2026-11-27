@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import api, { getErrorMessage } from "../services/api";
+import api, { getErrorMessage } from "../services/api"
+import Reveal from "../components/Reveal.jsx";
 
 const TABS = ["Overview", "Users", "Providers", "Categories"];
 
@@ -115,10 +116,13 @@ export default function AdminDashboard() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold text-zinc-900">Admin Dashboard</h1>
-      <p className="text-zinc-500 mt-1 text-sm">
-        Monitor the platform, verify providers and manage categories.
-      </p>
+      <Reveal>
+        <span className="text-xs font-mono uppercase tracking-widest text-brand-600">Administration</span>
+        <h1 className="text-3xl font-display font-medium tracking-tight text-zinc-900 mt-2">Admin Dashboard</h1>
+        <p className="text-zinc-500 mt-1 text-sm">
+          Monitor the platform, verify providers and manage categories.
+        </p>
+      </Reveal>
 
       {/* Tabs */}
       <div className="mt-6 flex gap-1 border-b border-zinc-200">
@@ -153,7 +157,7 @@ export default function AdminDashboard() {
             ).map((card) => (
               <div key={card.label} className="bg-white rounded-xl border border-zinc-200 p-5">
                 <div className="text-2xl">{card.icon}</div>
-                <div className="text-2xl font-bold text-zinc-900 mt-2">
+                <div className="text-3xl font-display font-medium tracking-tight text-zinc-900 mt-2">
                   {stats ? stats[card.key] : "…"}
                 </div>
                 <div className="text-sm text-zinc-500">{card.label}</div>
@@ -356,23 +360,23 @@ export default function AdminDashboard() {
               value={newCategory.name}
               onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
               placeholder="Category name"
-              className="w-full px-4 py-2.5 rounded-lg border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
             <input
               value={newCategory.description}
               onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
               placeholder="Description"
-              className="w-full px-4 py-2.5 rounded-lg border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
             <input
               value={newCategory.icon}
               onChange={(e) => setNewCategory({ ...newCategory, icon: e.target.value })}
               placeholder="Icon name (e.g. zap, hammer)"
-              className="w-full px-4 py-2.5 rounded-lg border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
             <button
               type="submit"
-              className="w-full py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium"
+              className="w-full py-2.5 rounded-full bg-brand-600 hover:bg-brand-500 text-white font-medium"
             >
               Add category
             </button>
