@@ -3,8 +3,8 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api";
 
 const inputCls =
-  "w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500";
-const labelCls = "block text-sm font-medium text-slate-700 mb-1";
+  "w-full px-4 py-2.5 rounded-lg border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500";
+const labelCls = "block text-sm font-medium text-zinc-700 mb-1";
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
@@ -80,7 +80,7 @@ export default function Booking() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <div className="text-4xl">😔</div>
-        <p className="mt-4 text-slate-700">{error}</p>
+        <p className="mt-4 text-zinc-700">{error}</p>
         <Link to="/search" className="text-brand-600 hover:underline text-sm mt-2 inline-block">
           Back to search
         </Link>
@@ -88,15 +88,15 @@ export default function Booking() {
     );
   }
   if (!provider) {
-    return <div className="max-w-2xl mx-auto px-4 py-10 text-slate-500">Loading…</div>;
+    return <div className="max-w-2xl mx-auto px-4 py-10 text-zinc-500">Loading…</div>;
   }
 
   if (done) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <div className="text-5xl">✅</div>
-        <h1 className="text-2xl font-bold text-slate-900 mt-4">Booking request sent!</h1>
-        <p className="text-slate-500 mt-2">
+        <h1 className="text-2xl font-bold text-zinc-900 mt-4">Booking request sent!</h1>
+        <p className="text-zinc-500 mt-2">
           {provider.businessName} will confirm shortly. Redirecting to your bookings…
         </p>
       </div>
@@ -105,20 +105,20 @@ export default function Booking() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-10">
-      <nav className="text-xs text-slate-400 flex items-center gap-1.5" aria-label="Breadcrumb">
+      <nav className="text-xs text-zinc-400 flex items-center gap-1.5" aria-label="Breadcrumb">
         <Link to="/" className="hover:text-brand-600">Home</Link>
         <span>›</span>
         <Link to="/search" className="hover:text-brand-600">Find Services</Link>
         <span>›</span>
-        <span className="text-slate-600 font-medium">Book appointment</span>
+        <span className="text-zinc-600 font-medium">Book appointment</span>
       </nav>
-      <Link to="/search" className="text-sm text-slate-500 hover:text-brand-600 inline-block mt-2">
+      <Link to="/search" className="text-sm text-zinc-500 hover:text-brand-600 inline-block mt-2">
         ← Back to search results
       </Link>
 
       {/* Provider summary */}
-      <div className="mt-4 bg-white rounded-xl border border-slate-200 p-5 flex items-center gap-4">
-        <div className="w-14 h-14 rounded-full bg-slate-100 border border-slate-200 overflow-hidden grid place-items-center text-xl shrink-0">
+      <div className="mt-4 bg-white rounded-xl border border-zinc-200 p-5 flex items-center gap-4">
+        <div className="w-14 h-14 rounded-full bg-zinc-100 border border-zinc-200 overflow-hidden grid place-items-center text-xl shrink-0">
           {provider.photo ? (
             <img src={provider.photo} alt="" className="w-full h-full object-cover" />
           ) : (
@@ -126,18 +126,18 @@ export default function Booking() {
           )}
         </div>
         <div className="flex-1">
-          <h1 className="font-bold text-slate-900">{provider.businessName}</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="font-bold text-zinc-900">{provider.businessName}</h1>
+          <p className="text-sm text-zinc-500">
             {provider.categories?.map((c) => c.name).join(", ")} · {provider.experience} yrs
           </p>
         </div>
         <div className="text-right">
-          <div className="text-xs text-slate-400">Estimated</div>
-          <div className="text-xl font-bold text-slate-900">₹{provider.startingPrice}</div>
+          <div className="text-xs text-zinc-400">Estimated</div>
+          <div className="text-xl font-bold text-zinc-900">₹{provider.startingPrice}</div>
         </div>
       </div>
 
-      <form onSubmit={submit} className="mt-4 bg-white rounded-xl border border-slate-200 p-6 space-y-5">
+      <form onSubmit={submit} className="mt-4 bg-white rounded-xl border border-zinc-200 p-6 space-y-5">
         {error && (
           <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
             {error}
@@ -161,7 +161,7 @@ export default function Booking() {
           {loadingSlots ? (
             <div className="flex gap-2 flex-wrap mt-1">
               {[...Array(6)].map((_, i) => (
-                <div key={i} className="h-10 w-32 rounded-lg bg-slate-200 animate-pulse" />
+                <div key={i} className="h-10 w-32 rounded-lg bg-zinc-200 animate-pulse" />
               ))}
             </div>
           ) : slots.length === 0 ? (
@@ -180,8 +180,8 @@ export default function Booking() {
                     form.timeSlot === s.label
                       ? "border-brand-500 bg-brand-600 text-white font-medium"
                       : s.available
-                      ? "border-slate-300 text-slate-700 hover:border-brand-400 hover:bg-brand-50"
-                      : "border-slate-200 bg-slate-100 text-slate-400 line-through cursor-not-allowed"
+                      ? "border-zinc-300 text-zinc-700 hover:border-brand-400 hover:bg-brand-50"
+                      : "border-zinc-200 bg-zinc-100 text-zinc-400 line-through cursor-not-allowed"
                   }`}
                 >
                   {s.label.replace("-", " – ")}
@@ -227,7 +227,7 @@ export default function Booking() {
           />
         </div>
 
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-zinc-400">
           Payment is cash-on-service after the job is done. The final price may vary based on the
           actual work.
         </p>

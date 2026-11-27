@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import ProviderCard from "../components/ProviderCard.jsx";
+import Reveal from "../components/Reveal.jsx";
+import Button from "../components/Button.jsx";
 import { findArea } from "../utils/locations.js";
 
 const CATEGORY_ICONS = {
@@ -14,10 +16,10 @@ const CATEGORY_ICONS = {
 };
 
 const HOW_IT_WORKS = [
-  { step: 1, title: "Choose a service", text: "Pick what you need – electrician, plumber, AC repair and more." },
-  { step: 2, title: "Share your location", text: "We find verified professionals near you within your area." },
-  { step: 3, title: "Compare & pick", text: "Check ratings, experience, price and availability before booking." },
-  { step: 4, title: "Book a slot", text: "Choose a date and time. Track your booking until it's done." },
+  { step: "01", title: "Choose a service", text: "Pick what you need — electrician, plumber, AC repair and more." },
+  { step: "02", title: "Share your location", text: "We find verified professionals near you within your area." },
+  { step: "03", title: "Compare & pick", text: "Check ratings, experience, price and availability before booking." },
+  { step: "04", title: "Book a slot", text: "Choose a date and time. Track your booking until it's done." },
 ];
 
 export default function Home() {
@@ -27,20 +29,20 @@ export default function Home() {
   const navigate = useNavigate();
   const [problem, setProblem] = useState("");
   const [suggesting, setSuggesting] = useState(false);
-  const [suggestion, setSuggestion] = useState(null); // {name, slug, icon, matched, confidence}
+  const [suggestion, setSuggestion] = useState(null);
   const [topPros, setTopPros] = useState([]);
-  const routeLocation = useLocation();
 
   // Scroll to a section when arriving with a hash (e.g. from another page)
   useEffect(() => {
-    if (routeLocation.hash) {
+    const hash = window.location.hash;
+    if (hash) {
       setTimeout(() => {
         document
-          .getElementById(routeLocation.hash.slice(1))
+          .getElementById(hash.slice(1))
           ?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 200);
     }
-  }, [routeLocation]);
+  }, []);
 
   // Top-rated professionals
   useEffect(() => {
@@ -48,6 +50,10 @@ export default function Home() {
       .get("/providers?lat=23.0225&lng=72.5714&radius=50&sort=rating")
       .then((res) => setTopPros(res.data.providers.slice(0, 3)))
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    api.get("/services").then((res) => setCategories(res.data.categories));
   }, []);
 
   const classifyProblem = async (e) => {
@@ -65,232 +71,269 @@ export default function Home() {
     }
   };
 
-  useEffect(() => {
-    api
-      .get("/services")
-      .then((res) => setCategories(res.data.categories))
-      .catch(() => setCategories([]));
-  }, []);
+  const submitSearch = (e) => {
+    e.preventDefault();
+    const area =
+      findArea(location) || { lat: 23.0225, lng: 72.5714, name: location || "Ahmedabad" };
+    const params = new URLSearchParams({
+      lat: String(area.lat),
+      lng: String(area.lng),
+      area: area.name,
+    });
+    if (service) params.set("category", service);
+    navigate(`/search?${params.toString()}`);
+  };
 
   return (
     <>
       {/* Hero */}
       <section className="relative text-white overflow-hidden">
-        {/* Background image */}
         <img
           src="/images/hero-professionals.png"
           alt=""
           aria-hidden="true"
           className="absolute inset-0 w-full h-full object-cover"
         />
-        {/* Dark overlay so text stays readable */}
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-brand-950/80 to-brand-900/85" />
+        <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/85 via-zinc-950/75 to-zinc-950/85" />
 
-        <div className="relative max-w-6xl mx-auto px-4 py-20 text-center">
-          <h1 className="text-4xl md:text-5xl font-bold leading-tight">
-            Find Trusted Professionals
-            <br />
-            <span className="text-brand-200">Near You</span>
-          </h1>
-          <p className="mt-4 text-brand-100 max-w-2xl mx-auto">
-            Electricians, plumbers, AC technicians and more – verified, rated and
-            available when you need them.
-          </p>
+        <div className="relative max-w-6xl mx-auto px-4 py-24 md:py-28 text-center">
+          <Reveal>
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/20 bg-white/10 backdrop-blur text-xs font-mono uppercase tracking-widest text-brand-300">
+              ⚡ Now live in Ahmedabad
+            </span>
+          </Reveal>
 
-          {/* Search bar */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const area = findArea(location) || { lat: 23.0225, lng: 72.5714, name: location || "Ahmedabad" };
-              const params = new URLSearchParams({
-                lat: String(area.lat),
-                lng: String(area.lng),
-                area: area.name,
-              });
-              if (service) params.set("category", service);
-              navigate(`/search?${params.toString()}`);
-            }}
-            className="mt-8 max-w-2xl mx-auto bg-white rounded-xl p-2 flex flex-col sm:flex-row gap-2 shadow-xl"
-          >
-            <select
-              value={service}
-              onChange={(e) => setService(e.target.value)}
-              className="flex-1 px-4 py-3 rounded-lg text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          <Reveal delay={100}>
+            <h1 className="mt-6 text-5xl md:text-7xl font-display font-medium leading-[1.05] tracking-tight">
+              Find Trusted Professionals
+              <br />
+              <span className="text-brand-400">Near You</span>
+            </h1>
+          </Reveal>
+
+          <Reveal delay={200}>
+            <p className="mt-6 text-zinc-300 max-w-xl mx-auto text-lg leading-relaxed">
+              Electricians, plumbers, AC technicians and more — verified, rated and
+              available when you need them.
+            </p>
+          </Reveal>
+
+          <Reveal delay={300}>
+            <form
+              onSubmit={submitSearch}
+              className="mt-10 max-w-2xl mx-auto bg-white rounded-full sm:rounded-full p-2 flex flex-col sm:flex-row gap-2 shadow-2xl shadow-black/30"
             >
-              <option value="">Select a service…</option>
-              {categories.map((c) => (
-                <option key={c._id} value={c.slug}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <input
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="Your location"
-              className="flex-1 px-4 py-3 rounded-lg text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
-            />
-            <button
-              type="submit"
-              className="px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 font-medium transition-colors"
-            >
-              Search
-            </button>
-          </form>
+              <select
+                value={service}
+                onChange={(e) => setService(e.target.value)}
+                className="flex-1 px-5 py-3 rounded-full text-zinc-800 bg-zinc-50 focus:outline-none"
+              >
+                <option value="">Select a service…</option>
+                {categories.map((c) => (
+                  <option key={c._id} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="Your location"
+                className="flex-1 px-5 py-3 rounded-full text-zinc-800 bg-zinc-50 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="px-7 py-3 rounded-full bg-brand-600 hover:bg-brand-500 text-white font-medium active:scale-[0.97] transition-transform"
+              >
+                Search
+              </button>
+            </form>
+          </Reveal>
         </div>
       </section>
 
       {/* AI service assistant */}
-      <section className="max-w-3xl mx-auto px-4 -mt-6 relative z-10">
-        <div className="bg-white rounded-xl border border-slate-200 shadow-lg p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="w-6 h-6 rounded-lg bg-brand-600 text-white grid place-items-center text-xs font-bold">AI</span>
-            <h2 className="font-semibold text-slate-900 text-sm">Not sure which service you need?</h2>
-            <span className="ml-auto text-[10px] uppercase tracking-wide text-slate-400">beta</span>
-          </div>
-          <form onSubmit={classifyProblem} className="flex flex-col sm:flex-row gap-2">
-            <input
-              value={problem}
-              onChange={(e) => setProblem(e.target.value)}
-              placeholder="Describe your problem, e.g. 'My AC is running but not cooling'"
-              className="flex-1 px-4 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-            />
-            <button
-              type="submit"
-              disabled={suggesting}
-              className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium disabled:opacity-60"
-            >
-              {suggesting ? "Analyzing…" : "Get suggestion"}
-            </button>
-          </form>
-          {suggestion && (
-            <div className="mt-3 p-3 rounded-lg bg-brand-50 border border-brand-100 flex flex-wrap items-center gap-3">
-              <span className="text-xl">{CATEGORY_ICONS[suggestion.icon] || "🛠️"}</span>
-              <div className="text-sm">
-                <span className="text-slate-600">Sounds like </span>
-                <b className="text-brand-700">{suggestion.name}</b>
-                <span className="text-slate-400 text-xs"> · {Math.round(suggestion.confidence * 100)}% match</span>
-              </div>
-              <Link
-                to={`/search?category=${suggestion.slug}&lat=23.0225&lng=72.5714&area=Ahmedabad`}
-                className="ml-auto text-sm px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium"
-              >
-                Find providers →
-              </Link>
+      <section className="max-w-3xl mx-auto px-4 -mt-7 relative z-10">
+        <Reveal>
+          <div className="bg-white rounded-2xl border border-zinc-200 shadow-lg shadow-zinc-900/5 p-6">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="px-2 py-0.5 rounded-full bg-brand-600 text-white text-[10px] font-mono uppercase tracking-widest">
+                AI
+              </span>
+              <h2 className="font-display text-lg">Not sure which service you need?</h2>
             </div>
-          )}
-          {problem && !suggesting && suggestion === null && (
-            <p className="mt-3 text-xs text-slate-500">
-              Couldn't identify a service — try mentioning keywords like “AC”, “leak”, “fan” or “paint”.
-            </p>
-          )}
-        </div>
+            <form onSubmit={classifyProblem} className="flex flex-col sm:flex-row gap-2">
+              <input
+                value={problem}
+                onChange={(e) => setProblem(e.target.value)}
+                placeholder="Describe your problem, e.g. 'My AC is running but not cooling'"
+                className="flex-1 px-4 py-3 rounded-xl border border-zinc-300 text-sm focus:outline-none focus:border-brand-500"
+              />
+              <button
+                type="submit"
+                disabled={suggesting}
+                className="px-6 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-700 text-white text-sm font-medium disabled:opacity-60 active:scale-[0.97]"
+              >
+                {suggesting ? "Analyzing…" : "Get suggestion"}
+              </button>
+            </form>
+            {suggestion && (
+              <div className="mt-4 p-4 rounded-xl bg-brand-50 border border-brand-100 flex flex-wrap items-center gap-3">
+                <span className="text-2xl">{CATEGORY_ICONS[suggestion.icon] || "🛠️"}</span>
+                <div className="text-sm">
+                  <span className="text-zinc-600">Sounds like </span>
+                  <b className="text-brand-700">{suggestion.name}</b>
+                  <span className="text-zinc-400 text-xs font-mono">
+                    {" "}
+                    · {Math.round(suggestion.confidence * 100)}% match
+                  </span>
+                </div>
+                <Button
+                  to={`/search?category=${suggestion.slug}&lat=23.0225&lng=72.5714&area=Ahmedabad`}
+                  size="sm"
+                  className="ml-auto"
+                >
+                  Find providers →
+                </Button>
+              </div>
+            )}
+            {problem && !suggesting && suggestion === null && (
+              <p className="mt-3 text-xs text-zinc-500">
+                Couldn't identify a service — try keywords like "AC", "leak", "fan" or "paint".
+              </p>
+            )}
+          </div>
+        </Reveal>
       </section>
 
       {/* Categories */}
-      <section id="categories" className="max-w-6xl mx-auto px-4 py-14 scroll-mt-20">
-        <h2 className="text-2xl font-bold text-slate-900 text-center">
-          Popular Services
-        </h2>
-        <p className="text-slate-500 text-center mt-2">
-          What do you need help with today?
-        </p>
-        <div className="mt-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <section id="categories" className="max-w-6xl mx-auto px-4 py-20 scroll-mt-20">
+        <Reveal className="text-center">
+          <span className="text-xs font-mono uppercase tracking-widest text-brand-600">
+            What we do
+          </span>
+          <h2 className="mt-2 text-3xl md:text-5xl font-display font-medium tracking-tight">
+            Popular Services
+          </h2>
+          <p className="text-zinc-500 mt-3">What do you need help with today?</p>
+        </Reveal>
+
+        <div className="mt-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {categories.length === 0
             ? [...Array(6)].map((_, i) => (
-                <div key={i} className="h-44 rounded-xl bg-slate-200 animate-pulse" />
+                <div key={i} className="h-44 rounded-2xl bg-zinc-200 animate-pulse" />
               ))
-            : categories.map((c) => (
-                <Link
-                  key={c._id}
-                  to={`/search?category=${c.slug}&lat=23.0225&lng=72.5714&area=Ahmedabad`}
-                  className="group relative overflow-hidden bg-slate-900 rounded-xl border border-slate-200 hover:shadow-lg transition-all h-44 block"
-                >
-                  <img
-                    src={c.image || `/images/categories/${c.slug}.jpg`}
-                    alt={c.name}
-                    loading="lazy"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
+            : categories.map((c, i) => (
+                <Reveal key={c._id} delay={i * 80}>
+                  <a
+                    href={`/search?category=${c.slug}&lat=23.0225&lng=72.5714&area=Ahmedabad`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(`/search?category=${c.slug}&lat=23.0225&lng=72.5714&area=Ahmedabad`);
                     }}
-                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/30 to-slate-900/10" />
-                  <div className="relative h-full flex flex-col justify-end p-4 text-white">
-                    <div className="text-2xl drop-shadow">{CATEGORY_ICONS[c.icon] || "🛠️"}</div>
-                    <div className="mt-1 font-semibold">{c.name}</div>
-                    <div className="text-xs text-slate-200/90 mt-0.5 line-clamp-2">{c.description}</div>
-                  </div>
-                </Link>
+                    className="group relative overflow-hidden bg-zinc-900 rounded-2xl hover:shadow-xl hover:shadow-zinc-900/20 transition-all duration-300 h-52 block"
+                  >
+                    <img
+                      src={c.image || `/images/categories/${c.slug}.jpg`}
+                      alt={c.name}
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/35 to-zinc-950/10" />
+                    <div className="relative h-full flex flex-col justify-end p-4 text-white">
+                      <div className="text-2xl">{CATEGORY_ICONS[c.icon] || "🛠️"}</div>
+                      <div className="mt-1.5 font-display font-semibold">{c.name}</div>
+                      <div className="text-xs text-zinc-300/90 mt-1 line-clamp-2">{c.description}</div>
+                    </div>
+                  </a>
+                </Reveal>
               ))}
         </div>
       </section>
 
       {/* How it works */}
-      <section id="how-it-works" className="bg-white border-y border-slate-200 scroll-mt-20">
-        <div className="max-w-6xl mx-auto px-4 py-14">
-          <h2 className="text-2xl font-bold text-slate-900 text-center">
-            How It Works
-          </h2>
-          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {HOW_IT_WORKS.map((s) => (
-              <div key={s.step} className="p-6 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="w-9 h-9 rounded-full bg-brand-600 text-white grid place-items-center font-bold mb-4">
-                  {s.step}
+      <section id="how-it-works" className="bg-white border-y border-zinc-100 scroll-mt-20">
+        <div className="max-w-6xl mx-auto px-4 py-20">
+          <Reveal className="text-center">
+            <span className="text-xs font-mono uppercase tracking-widest text-brand-600">
+              Simple process
+            </span>
+            <h2 className="mt-2 text-3xl md:text-5xl font-display font-medium tracking-tight">
+              How It Works
+            </h2>
+          </Reveal>
+
+          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {HOW_IT_WORKS.map((s, i) => (
+              <Reveal key={s.step} delay={i * 100}>
+                <div className="p-7 rounded-2xl bg-paper border border-zinc-200 hover:border-brand-300 hover:-tranzinc-y-1 transition-all duration-300">
+                  <div className="text-brand-600 font-mono text-sm">{s.step}</div>
+                  <h3 className="font-display text-lg font-semibold mt-3">{s.title}</h3>
+                  <p className="text-sm text-zinc-500 mt-2 leading-relaxed">{s.text}</p>
                 </div>
-                <h3 className="font-semibold text-slate-900">{s.title}</h3>
-                <p className="text-sm text-slate-500 mt-2">{s.text}</p>
-              </div>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
       {/* Top-rated professionals */}
-      <section id="top-pros" className="max-w-6xl mx-auto px-4 py-14 scroll-mt-20">
-        <h2 className="text-2xl font-bold text-slate-900 text-center">
-          Top-Rated Professionals
-        </h2>
-        <p className="text-slate-500 text-center mt-2">
-          Highest rated verified providers on LocalFix
-        </p>
-        <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+      <section id="top-pros" className="max-w-6xl mx-auto px-4 py-20 scroll-mt-20">
+        <Reveal className="text-center">
+          <span className="text-xs font-mono uppercase tracking-widest text-brand-600">
+            Trusted by customers
+          </span>
+          <h2 className="mt-2 text-3xl md:text-5xl font-display font-medium tracking-tight">
+            Top-Rated Professionals
+          </h2>
+          <p className="text-zinc-500 mt-3">Highest rated verified providers on LocalFix</p>
+        </Reveal>
+        <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-5">
           {topPros.length === 0
             ? [...Array(3)].map((_, i) => (
-                <div key={i} className="h-64 rounded-xl bg-slate-200 animate-pulse" />
+                <div key={i} className="h-64 rounded-2xl bg-zinc-200 animate-pulse" />
               ))
-            : topPros.map((p) => <ProviderCard key={p._id} provider={p} />)}
+            : topPros.map((p, i) => (
+                <Reveal key={p._id} delay={i * 100}>
+                  <ProviderCard provider={p} />
+                </Reveal>
+              ))}
         </div>
       </section>
 
       {/* CTA for providers */}
-      <section className="max-w-6xl mx-auto px-4 pb-14">
-        <div className="rounded-2xl overflow-hidden bg-slate-900 grid grid-cols-1 md:grid-cols-2">
-          <div className="relative min-h-56">
-            <img
-              src="/images/categories/handshake.jpg"
-              alt="Trusted professionals"
-              loading="lazy"
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-slate-900/60 to-transparent md:bg-gradient-to-r" />
+      <section className="max-w-6xl mx-auto px-4 pb-24">
+        <Reveal>
+          <div className="rounded-3xl overflow-hidden bg-zinc-900 grid grid-cols-1 md:grid-cols-2 shadow-2xl shadow-zinc-900/20">
+            <div className="relative min-h-60">
+              <img
+                src="/images/categories/handshake.jpg"
+                alt="Trusted professionals"
+                loading="lazy"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-zinc-900/50 to-transparent" />
+            </div>
+            <div className="p-8 md:p-12 flex flex-col justify-center">
+              <span className="text-xs font-mono uppercase tracking-widest text-brand-400">
+                For professionals
+              </span>
+              <h2 className="text-3xl md:text-4xl font-display font-medium text-white mt-3 leading-tight">
+                Are you a service professional?
+              </h2>
+              <p className="text-zinc-400 mt-4 leading-relaxed">
+                Join LocalFix to reach new customers in your area, manage bookings
+                and grow your business — free to get started.
+              </p>
+              <Button to="/register" variant="primary" size="lg" className="mt-7 self-start">
+                Register as a Provider
+              </Button>
+            </div>
           </div>
-          <div className="p-8 md:p-10 flex flex-col justify-center">
-            <h2 className="text-2xl font-bold text-white">
-              Are you a service professional?
-            </h2>
-            <p className="text-slate-300 mt-3 leading-relaxed">
-              Join LocalFix to reach new customers in your area, manage bookings
-              and grow your business — free to get started.
-            </p>
-            <Link
-              to="/register"
-              className="mt-6 self-start px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium"
-            >
-              Register as a Provider
-            </Link>
-          </div>
-        </div>
+        </Reveal>
       </section>
     </>
   );

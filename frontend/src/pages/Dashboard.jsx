@@ -97,28 +97,28 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <p className="text-slate-500 mt-8 mb-4">{card.description}</p>
+      <p className="text-zinc-500 mt-8 mb-4">{card.description}</p>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {card.links.map((item) => {
           const inner = (
             <>
-              <h3 className="font-semibold text-slate-900">{item.label}</h3>
-              <p className="text-sm text-slate-500 mt-2">{item.note}</p>
+              <h3 className="font-semibold text-zinc-900">{item.label}</h3>
+              <p className="text-sm text-zinc-500 mt-2">{item.note}</p>
             </>
           );
           return item.to ? (
             <Link
               key={item.label}
               to={item.to}
-              className="bg-white rounded-xl border border-slate-200 p-6 hover:border-brand-400 hover:shadow-md transition-all"
+              className="bg-white rounded-xl border border-zinc-200 p-6 hover:border-brand-400 hover:shadow-md transition-all"
             >
               {inner}
             </Link>
           ) : (
             <div
               key={item.label}
-              className="bg-white rounded-xl border border-slate-200 p-6 opacity-90"
+              className="bg-white rounded-xl border border-zinc-200 p-6 opacity-90"
             >
               {inner}
             </div>

@@ -77,22 +77,22 @@ export default function Search() {
   };
 
   const selectCls =
-    "px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white";
+    "px-3 py-2 rounded-lg border border-zinc-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white";
   const chipCls = (active) =>
     `px-3.5 py-2 rounded-lg border text-sm transition-colors ${
       active
         ? "border-brand-500 bg-brand-50 text-brand-700 font-medium"
-        : "border-slate-300 text-slate-600 hover:bg-slate-50 bg-white"
+        : "border-zinc-300 text-zinc-600 hover:bg-zinc-50 bg-white"
     }`;
 
   const activeCategory = categories.find((c) => c.slug === category);
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold text-slate-900">
+      <h1 className="text-3xl md:text-4xl font-display font-medium tracking-tight text-zinc-900">
         {activeCategory ? activeCategory.name : "All"} service providers
       </h1>
-      <p className="text-slate-500 text-sm mt-1">
+      <p className="text-zinc-500 text-sm mt-2">
         Showing verified professionals near <b>{areaName}</b>, within {radius} km
       </p>
 
@@ -113,7 +113,7 @@ export default function Search() {
       </div>
 
       {/* Location + filters */}
-      <div className="mt-4 bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center gap-2">
+      <div className="mt-4 bg-white rounded-xl border border-zinc-200 p-4 flex flex-wrap items-center gap-2">
         <select
           value={`${lat},${lng}`}
           onChange={(e) => {
@@ -138,9 +138,9 @@ export default function Search() {
         >
           📍 Use my location
         </button>
-        {geoStatus && <span className="text-xs text-slate-500">{geoStatus}</span>}
+        {geoStatus && <span className="text-xs text-zinc-500">{geoStatus}</span>}
 
-        <span className="mx-2 hidden sm:block w-px h-6 bg-slate-200" />
+        <span className="mx-2 hidden sm:block w-px h-6 bg-zinc-200" />
 
         <select value={radius} onChange={(e) => setParam("radius", e.target.value)} className={selectCls}>
           {[3, 5, 10, 25, 50].map((r) => (
@@ -171,7 +171,7 @@ export default function Search() {
         {hasFilters && (
           <button
             onClick={resetFilters}
-            className="text-sm px-3 py-2 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50"
+            className="text-sm px-3 py-2 rounded-lg text-zinc-500 hover:text-red-600 hover:bg-red-50"
           >
             ✕ Reset filters
           </button>
@@ -189,7 +189,7 @@ export default function Search() {
         {!providers && !error && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[...Array(6)].map((_, i) => (
-              <div key={i} className="h-64 rounded-xl bg-slate-200 animate-pulse" />
+              <div key={i} className="h-64 rounded-xl bg-zinc-200 animate-pulse" />
             ))}
           </div>
         )}
@@ -197,8 +197,8 @@ export default function Search() {
         {providers && providers.length === 0 && (
           <div className="text-center py-16">
             <div className="text-4xl">🔍</div>
-            <p className="mt-4 font-medium text-slate-700">No providers found</p>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="mt-4 font-medium text-zinc-700">No providers found</p>
+            <p className="text-sm text-zinc-500 mt-1">
               Try increasing the radius or removing filters.
             </p>
           </div>
@@ -206,7 +206,7 @@ export default function Search() {
 
         {providers && providers.length > 0 && (
           <>
-            <p className="text-sm text-slate-500 mb-3">
+            <p className="text-sm text-zinc-500 mb-3">
               {providers.length} provider{providers.length > 1 ? "s" : ""} found
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

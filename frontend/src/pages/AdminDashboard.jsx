@@ -110,18 +110,18 @@ export default function AdminDashboard() {
     }
   };
 
-  const th = "px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide";
-  const td = "px-4 py-3 text-sm text-slate-700";
+  const th = "px-4 py-3 text-left text-xs font-semibold text-zinc-500 uppercase tracking-wide";
+  const td = "px-4 py-3 text-sm text-zinc-700";
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold text-slate-900">Admin Dashboard</h1>
-      <p className="text-slate-500 mt-1 text-sm">
+      <h1 className="text-2xl font-bold text-zinc-900">Admin Dashboard</h1>
+      <p className="text-zinc-500 mt-1 text-sm">
         Monitor the platform, verify providers and manage categories.
       </p>
 
       {/* Tabs */}
-      <div className="mt-6 flex gap-1 border-b border-slate-200">
+      <div className="mt-6 flex gap-1 border-b border-zinc-200">
         {TABS.map((t) => (
           <button
             key={t}
@@ -129,7 +129,7 @@ export default function AdminDashboard() {
             className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
               tab === t
                 ? "border-brand-600 text-brand-600"
-                : "border-transparent text-slate-500 hover:text-slate-700"
+                : "border-transparent text-zinc-500 hover:text-zinc-700"
             }`}
           >
             {t}
@@ -151,22 +151,22 @@ export default function AdminDashboard() {
               ? STAT_CARDS
               : STAT_CARDS.map((c) => ({ ...c, key: null }))
             ).map((card) => (
-              <div key={card.label} className="bg-white rounded-xl border border-slate-200 p-5">
+              <div key={card.label} className="bg-white rounded-xl border border-zinc-200 p-5">
                 <div className="text-2xl">{card.icon}</div>
-                <div className="text-2xl font-bold text-slate-900 mt-2">
+                <div className="text-2xl font-bold text-zinc-900 mt-2">
                   {stats ? stats[card.key] : "…"}
                 </div>
-                <div className="text-sm text-slate-500">{card.label}</div>
+                <div className="text-sm text-zinc-500">{card.label}</div>
               </div>
             ))}
           </div>
 
           {/* Analytics row */}
           <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white rounded-xl border border-slate-200 p-5">
-              <h3 className="font-semibold text-slate-900 mb-3">Bookings by status</h3>
+            <div className="bg-white rounded-xl border border-zinc-200 p-5">
+              <h3 className="font-semibold text-zinc-900 mb-3">Bookings by status</h3>
               {Object.keys(bookingsByStatus).length === 0 ? (
-                <p className="text-sm text-slate-500">No bookings yet.</p>
+                <p className="text-sm text-zinc-500">No bookings yet.</p>
               ) : (
                 <div className="space-y-2">
                   {Object.entries(bookingsByStatus)
@@ -175,16 +175,16 @@ export default function AdminDashboard() {
                       const total = stats?.totalBookings || 1;
                       return (
                         <div key={status} className="flex items-center gap-3 text-sm">
-                          <span className="w-24 text-slate-600 shrink-0">
+                          <span className="w-24 text-zinc-600 shrink-0">
                             {STATUS_LABELS[status] || status}
                           </span>
-                          <div className="flex-1 h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                          <div className="flex-1 h-2.5 rounded-full bg-zinc-100 overflow-hidden">
                             <div
                               className="h-full rounded-full bg-brand-500"
                               style={{ width: `${Math.round((n / total) * 100)}%` }}
                             />
                           </div>
-                          <span className="w-8 text-right font-medium text-slate-800">{n}</span>
+                          <span className="w-8 text-right font-medium text-zinc-800">{n}</span>
                         </div>
                       );
                     })}
@@ -192,24 +192,24 @@ export default function AdminDashboard() {
               )}
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 p-5">
-              <h3 className="font-semibold text-slate-900 mb-3">Top service categories</h3>
+            <div className="bg-white rounded-xl border border-zinc-200 p-5">
+              <h3 className="font-semibold text-zinc-900 mb-3">Top service categories</h3>
               {topCategories.length === 0 ? (
-                <p className="text-sm text-slate-500">No bookings yet.</p>
+                <p className="text-sm text-zinc-500">No bookings yet.</p>
               ) : (
                 <div className="space-y-2">
                   {topCategories.map((c) => {
                     const max = topCategories[0]?.count || 1;
                     return (
                       <div key={c.name} className="flex items-center gap-3 text-sm">
-                        <span className="w-28 text-slate-600 shrink-0 truncate">{c.name}</span>
-                        <div className="flex-1 h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                        <span className="w-28 text-zinc-600 shrink-0 truncate">{c.name}</span>
+                        <div className="flex-1 h-2.5 rounded-full bg-zinc-100 overflow-hidden">
                           <div
                             className="h-full rounded-full bg-amber-400"
                             style={{ width: `${Math.round((c.count / max) * 100)}%` }}
                           />
                         </div>
-                        <span className="w-8 text-right font-medium text-slate-800">{c.count}</span>
+                        <span className="w-8 text-right font-medium text-zinc-800">{c.count}</span>
                       </div>
                     );
                   })}
@@ -218,13 +218,13 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <h3 className="mt-8 font-semibold text-slate-900">Recent bookings</h3>
+          <h3 className="mt-8 font-semibold text-zinc-900">Recent bookings</h3>
           {recentBookings.length === 0 ? (
-            <p className="text-sm text-slate-500 mt-2">
+            <p className="text-sm text-zinc-500 mt-2">
               No bookings yet – they will appear here once customers start booking.
             </p>
           ) : (
-            <div className="mt-2 bg-white rounded-xl border border-slate-200 divide-y">
+            <div className="mt-2 bg-white rounded-xl border border-zinc-200 divide-y">
               {recentBookings.map((b) => (
                 <div key={b._id} className={`${td} flex justify-between gap-4`}>
                   <span>
@@ -240,9 +240,9 @@ export default function AdminDashboard() {
 
       {/* Users */}
       {tab === "Users" && (
-        <div className="mt-6 bg-white rounded-xl border border-slate-200 overflow-x-auto">
+        <div className="mt-6 bg-white rounded-xl border border-zinc-200 overflow-x-auto">
           <table className="w-full min-w-[600px]">
-            <thead className="bg-slate-50 border-b border-slate-200">
+            <thead className="bg-zinc-50 border-b border-zinc-200">
               <tr>
                 <th className={th}>Name</th>
                 <th className={th}>Email</th>
@@ -272,7 +272,7 @@ export default function AdminDashboard() {
                     {u.role !== "admin" && (
                       <button
                         onClick={() => toggleBlock(u)}
-                        className="text-sm px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100"
+                        className="text-sm px-3 py-1.5 rounded-lg border border-zinc-300 hover:bg-zinc-100"
                       >
                         {u.isBlocked ? "Unblock" : "Block"}
                       </button>
@@ -291,10 +291,10 @@ export default function AdminDashboard() {
           {providers.map((p) => (
             <div
               key={p._id}
-              className="bg-white rounded-xl border border-slate-200 p-5 flex flex-wrap items-center gap-4 justify-between"
+              className="bg-white rounded-xl border border-zinc-200 p-5 flex flex-wrap items-center gap-4 justify-between"
             >
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-slate-100 grid place-items-center overflow-hidden text-xl">
+                <div className="w-12 h-12 rounded-full bg-zinc-100 grid place-items-center overflow-hidden text-xl">
                   {p.photo ? (
                     <img src={p.photo} alt="" className="w-full h-full object-cover" />
                   ) : (
@@ -302,11 +302,11 @@ export default function AdminDashboard() {
                   )}
                 </div>
                 <div>
-                  <div className="font-semibold text-slate-900">{p.businessName}</div>
-                  <div className="text-sm text-slate-500">
+                  <div className="font-semibold text-zinc-900">{p.businessName}</div>
+                  <div className="text-sm text-zinc-500">
                     {p.userId?.name} · {p.userId?.email}
                   </div>
-                  <div className="text-xs text-slate-400 mt-0.5">
+                  <div className="text-xs text-zinc-400 mt-0.5">
                     {p.categories?.map((c) => c.name).join(", ") || "No categories"} ·{" "}
                     {p.experience} yrs · ₹{p.startingPrice}
                   </div>
@@ -349,26 +349,26 @@ export default function AdminDashboard() {
       {/* Categories */}
       {tab === "Categories" && (
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <form onSubmit={addCategory} className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
-            <h3 className="font-semibold text-slate-900">Add category</h3>
+          <form onSubmit={addCategory} className="bg-white rounded-xl border border-zinc-200 p-5 space-y-3">
+            <h3 className="font-semibold text-zinc-900">Add category</h3>
             <input
               required
               value={newCategory.name}
               onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
               placeholder="Category name"
-              className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-4 py-2.5 rounded-lg border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
             <input
               value={newCategory.description}
               onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
               placeholder="Description"
-              className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-4 py-2.5 rounded-lg border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
             <input
               value={newCategory.icon}
               onChange={(e) => setNewCategory({ ...newCategory, icon: e.target.value })}
               placeholder="Icon name (e.g. zap, hammer)"
-              className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-4 py-2.5 rounded-lg border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
             <button
               type="submit"
@@ -378,16 +378,16 @@ export default function AdminDashboard() {
             </button>
           </form>
 
-          <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 divide-y">
+          <div className="lg:col-span-2 bg-white rounded-xl border border-zinc-200 divide-y">
             {categories.map((c) => (
               <div key={c._id} className="px-5 py-4 flex items-center justify-between gap-4">
                 <div>
-                  <div className="font-medium text-slate-900">{c.name}</div>
-                  <div className="text-sm text-slate-500">{c.description}</div>
+                  <div className="font-medium text-zinc-900">{c.name}</div>
+                  <div className="text-sm text-zinc-500">{c.description}</div>
                 </div>
                 <button
                   onClick={() => deactivateCategory(c)}
-                  className="text-sm px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 shrink-0"
+                  className="text-sm px-3 py-1.5 rounded-lg border border-zinc-300 text-zinc-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 shrink-0"
                 >
                   Deactivate
                 </button>

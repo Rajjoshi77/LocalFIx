@@ -10,7 +10,7 @@ const STATUS_STYLES = {
   in_progress: "bg-purple-100 text-purple-700",
   completed: "bg-green-100 text-green-700",
   reviewed: "bg-green-100 text-green-700",
-  cancelled: "bg-slate-100 text-slate-500",
+  cancelled: "bg-zinc-100 text-zinc-500",
 };
 const STATUS_LABELS = {
   pending: "Pending",
@@ -25,7 +25,7 @@ const STATUS_LABELS = {
 export const StatusBadge = ({ status }) => (
   <span
     className={`px-2.5 py-1 rounded-full text-xs font-medium ${
-      STATUS_STYLES[status] || "bg-slate-100 text-slate-500"
+      STATUS_STYLES[status] || "bg-zinc-100 text-zinc-500"
     }`}
   >
     {STATUS_LABELS[status] || status}
@@ -92,8 +92,8 @@ export default function MyBookings() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold text-slate-900">My Bookings</h1>
-      <p className="text-slate-500 mt-1 text-sm">Track your upcoming and past service requests.</p>
+      <h1 className="text-2xl font-bold text-zinc-900">My Bookings</h1>
+      <p className="text-zinc-500 mt-1 text-sm">Track your upcoming and past service requests.</p>
 
       {error && (
         <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
@@ -104,7 +104,7 @@ export default function MyBookings() {
       {!bookings && !error && (
         <div className="mt-6 space-y-3">
           {[...Array(3)].map((_, i) => (
-            <div key={i} className="h-28 rounded-xl bg-slate-200 animate-pulse" />
+            <div key={i} className="h-28 rounded-xl bg-zinc-200 animate-pulse" />
           ))}
         </div>
       )}
@@ -112,7 +112,7 @@ export default function MyBookings() {
       {bookings && bookings.length === 0 && (
         <div className="mt-10 text-center">
           <div className="text-4xl">📭</div>
-          <p className="mt-4 font-medium text-slate-700">No bookings yet</p>
+          <p className="mt-4 font-medium text-zinc-700">No bookings yet</p>
           <Link
             to="/search"
             className="inline-block mt-4 px-6 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium"
@@ -124,9 +124,9 @@ export default function MyBookings() {
 
       <div className="mt-6 space-y-3">
         {bookings?.map((b) => (
-          <div key={b._id} className="bg-white rounded-xl border border-slate-200 p-5">
+          <div key={b._id} className="bg-white rounded-xl border border-zinc-200 p-5">
             <div className="flex flex-wrap items-start gap-4">
-              <div className="w-12 h-12 rounded-full bg-slate-100 overflow-hidden grid place-items-center text-lg shrink-0">
+              <div className="w-12 h-12 rounded-full bg-zinc-100 overflow-hidden grid place-items-center text-lg shrink-0">
                 {b.providerId?.photo ? (
                   <img src={b.providerId.photo} alt="" className="w-full h-full object-cover" />
                 ) : (
@@ -135,22 +135,22 @@ export default function MyBookings() {
               </div>
               <div className="flex-1 min-w-[200px]">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-semibold text-slate-900">
+                  <h3 className="font-semibold text-zinc-900">
                     {b.providerId?.businessName || "Provider"}
                   </h3>
                   <StatusBadge status={b.status} />
                 </div>
-                <p className="text-sm text-slate-500 mt-1">
+                <p className="text-sm text-zinc-500 mt-1">
                   {b.categoryId?.name} · 📅 {fmtDate(b.serviceDate)} · 🕐 {b.timeSlot.replace("-", " – ")}
                 </p>
-                <p className="text-sm text-slate-600 mt-1">📍 {b.address}</p>
+                <p className="text-sm text-zinc-600 mt-1">📍 {b.address}</p>
                 {b.problemDescription && (
-                  <p className="text-sm text-slate-500 mt-1">“{b.problemDescription}”</p>
+                  <p className="text-sm text-zinc-500 mt-1">“{b.problemDescription}”</p>
                 )}
               </div>
               <div className="text-right">
-                <div className="text-xs text-slate-400">Estimated</div>
-                <div className="font-bold text-slate-900">₹{b.estimatedPrice}</div>
+                <div className="text-xs text-zinc-400">Estimated</div>
+                <div className="font-bold text-zinc-900">₹{b.estimatedPrice}</div>
               </div>
             </div>
 
@@ -165,7 +165,7 @@ export default function MyBookings() {
               )}
               <Link
                 to={`/booking/${b.providerId?._id}`}
-                className="text-sm px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100"
+                className="text-sm px-3 py-1.5 rounded-lg border border-zinc-300 hover:bg-zinc-100"
               >
                 Book again
               </Link>
@@ -182,10 +182,10 @@ export default function MyBookings() {
             {reviewFor === b._id && (
               <form
                 onSubmit={submitReview}
-                className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
+                className="mt-4 p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-3"
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-sm font-medium text-slate-700">Your rating:</span>
+                  <span className="text-sm font-medium text-zinc-700">Your rating:</span>
                   <StarRating
                     value={reviewForm.rating}
                     onChange={(n) => setReviewForm({ ...reviewForm, rating: n })}
@@ -197,13 +197,13 @@ export default function MyBookings() {
                   onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
                   placeholder="How was the service? (optional)"
                   maxLength={1000}
-                  className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="w-full px-4 py-2.5 rounded-lg border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 <div className="flex gap-2 justify-end">
                   <button
                     type="button"
                     onClick={() => setReviewFor(null)}
-                    className="text-sm px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100"
+                    className="text-sm px-3 py-1.5 rounded-lg border border-zinc-300 hover:bg-zinc-100"
                   >
                     Cancel
                   </button>

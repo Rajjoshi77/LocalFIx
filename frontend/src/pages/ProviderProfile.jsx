@@ -6,8 +6,8 @@ import { useAuth } from "../context/AuthContext.jsx";
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const inputCls =
-  "w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500";
-const labelCls = "block text-sm font-medium text-slate-700 mb-1";
+  "w-full px-4 py-2.5 rounded-lg border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-500";
+const labelCls = "block text-sm font-medium text-zinc-700 mb-1";
 
 export default function ProviderProfile() {
   const { providerProfile, setProviderProfile } = useAuth();
@@ -49,7 +49,7 @@ export default function ProviderProfile() {
 
   if (!form) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-slate-500">
+      <div className="max-w-3xl mx-auto px-4 py-16 text-zinc-500">
         {message?.type === "err" ? message.text : "Loading profile…"}
       </div>
     );
@@ -124,8 +124,8 @@ export default function ProviderProfile() {
     <div className="max-w-3xl mx-auto px-4 py-10">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">My Services</h1>
-          <p className="text-slate-500 mt-1 text-sm">
+          <h1 className="text-2xl font-bold text-zinc-900">My Services</h1>
+          <p className="text-zinc-500 mt-1 text-sm">
             Manage your business profile, pricing and availability.
           </p>
         </div>
@@ -146,10 +146,10 @@ export default function ProviderProfile() {
         </div>
       )}
 
-      <form onSubmit={save} className="mt-6 bg-white rounded-xl border border-slate-200 p-6 space-y-5">
+      <form onSubmit={save} className="mt-6 bg-white rounded-xl border border-zinc-200 p-6 space-y-5">
         {/* Photo + business name */}
         <div className="flex items-center gap-4">
-          <div className="w-20 h-20 rounded-full bg-slate-100 border border-slate-200 overflow-hidden grid place-items-center text-2xl text-slate-400 shrink-0">
+          <div className="w-20 h-20 rounded-full bg-zinc-100 border border-zinc-200 overflow-hidden grid place-items-center text-2xl text-zinc-400 shrink-0">
             {form.photo ? (
               <img
                 src={`${form.photo}?t=${Date.now()}`}
@@ -167,10 +167,10 @@ export default function ProviderProfile() {
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={handlePhoto}
-              className="text-sm text-slate-600 file:mr-3 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-brand-50 file:text-brand-700 file:text-sm hover:file:bg-brand-100"
+              className="text-sm text-zinc-600 file:mr-3 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-brand-50 file:text-brand-700 file:text-sm hover:file:bg-brand-100"
             />
-            {uploadingPhoto && <p className="text-xs text-slate-500 mt-1">Uploading…</p>}
-            <p className="text-xs text-slate-400 mt-1">JPG, PNG or WebP · max 5MB</p>
+            {uploadingPhoto && <p className="text-xs text-zinc-500 mt-1">Uploading…</p>}
+            <p className="text-xs text-zinc-400 mt-1">JPG, PNG or WebP · max 5MB</p>
           </div>
         </div>
 
@@ -209,7 +209,7 @@ export default function ProviderProfile() {
                 className={`px-4 py-2 rounded-lg border text-sm transition-colors ${
                   form.categories.includes(c._id)
                     ? "border-brand-500 bg-brand-50 text-brand-700 font-medium"
-                    : "border-slate-300 text-slate-600 hover:bg-slate-50"
+                    : "border-zinc-300 text-zinc-600 hover:bg-zinc-50"
                 }`}
               >
                 {c.name}
@@ -298,7 +298,7 @@ export default function ProviderProfile() {
                 className={`px-3.5 py-2 rounded-lg border text-sm transition-colors ${
                   form.days.includes(i)
                     ? "border-brand-500 bg-brand-50 text-brand-700 font-medium"
-                    : "border-slate-300 text-slate-600 hover:bg-slate-50"
+                    : "border-zinc-300 text-zinc-600 hover:bg-zinc-50"
                 }`}
               >
                 {day}
@@ -346,7 +346,7 @@ export default function ProviderProfile() {
             onChange={(e) => set("isAvailable", e.target.checked)}
             className="w-4 h-4 accent-brand-600"
           />
-          <span className="text-sm text-slate-700">
+          <span className="text-sm text-zinc-700">
             I am currently available for new bookings
           </span>
         </label>
@@ -360,7 +360,7 @@ export default function ProviderProfile() {
         </button>
       </form>
 
-      <p className="mt-4 text-xs text-slate-400">
+      <p className="mt-4 text-xs text-zinc-400">
         Tip: use {""}
         <Link to="/dashboard" className="text-brand-600 hover:underline">
           your dashboard

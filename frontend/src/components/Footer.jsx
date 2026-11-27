@@ -13,7 +13,7 @@ const SERVICES = [
 
 export default function Footer() {
   return (
-    <footer className="bg-slate-900 text-slate-400 mt-16">
+    <footer className="bg-zinc-900 text-zinc-400 mt-16">
       <div className="max-w-6xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
         <div>
           <Link to="/" className="flex items-center gap-2 mb-3 w-fit">
@@ -85,7 +85,7 @@ export default function Footer() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-slate-800 py-4 text-center text-xs">
+      <div className="border-t border-zinc-800 py-4 text-center text-xs">
         © {new Date().getFullYear()} LocalFix. All rights reserved.
       </div>
     </footer>

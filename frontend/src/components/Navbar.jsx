@@ -60,13 +60,13 @@ export default function Navbar() {
   };
 
   const navLinkCls = ({ isActive }) =>
-    `px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-      isActive ? "text-brand-700 bg-brand-50" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+    `px-3 py-2 rounded-full text-sm font-medium transition-colors ${
+      isActive ? "text-brand-700 bg-brand-100" : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100"
     }`;
 
   const mobileLinkCls = ({ isActive }) =>
     `block px-4 py-3 rounded-lg text-sm font-medium ${
-      isActive ? "text-brand-700 bg-brand-50" : "text-slate-600 hover:bg-slate-100"
+      isActive ? "text-brand-700 bg-brand-50" : "text-zinc-600 hover:bg-zinc-100"
     }`;
 
   const initials =
@@ -78,13 +78,13 @@ export default function Navbar() {
       .toUpperCase() || "U";
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-zinc-200">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
         <Link to="/" className="flex items-center gap-2 shrink-0" onClick={() => setMobileOpen(false)}>
           <span className="w-8 h-8 rounded-lg bg-brand-600 text-white grid place-items-center font-bold text-sm">
             LF
           </span>
-          <span className="font-bold text-lg text-slate-900">
+          <span className="font-bold text-lg text-zinc-900">
             Local<span className="text-brand-600">Fix</span>
           </span>
         </Link>
@@ -102,7 +102,7 @@ export default function Navbar() {
               <button
                 key={s.id}
                 onClick={() => handleSection(s.id)}
-                className="px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                className="px-3 py-2 rounded-lg text-sm text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
               >
                 {s.label}
               </button>
@@ -115,7 +115,7 @@ export default function Navbar() {
               <NotificationsBell />
               <Link
                 to="/dashboard"
-                className="hidden sm:flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-brand-600 px-2 py-1.5 rounded-lg hover:bg-slate-100"
+                className="hidden sm:flex items-center gap-2 text-sm font-medium text-zinc-700 hover:text-brand-600 px-2 py-1.5 rounded-lg hover:bg-zinc-100"
                 title="My profile"
               >
                 <span className="w-8 h-8 rounded-full overflow-hidden bg-brand-100 grid place-items-center text-xs font-bold text-brand-700 shrink-0">
@@ -133,7 +133,7 @@ export default function Navbar() {
               </Link>
               <button
                 onClick={handleLogout}
-                className="hidden md:block text-sm px-4 py-2 rounded-lg border border-slate-300 hover:bg-slate-100"
+                className="hidden md:block text-sm px-4 py-2 rounded-lg border border-zinc-300 hover:bg-zinc-100"
               >
                 Logout
               </button>
@@ -142,7 +142,7 @@ export default function Navbar() {
             <>
               <Link
                 to="/login"
-                className="hidden sm:block text-sm px-4 py-2 rounded-lg hover:bg-slate-100 text-slate-700"
+                className="hidden sm:block text-sm px-4 py-2 rounded-lg hover:bg-zinc-100 text-zinc-700"
               >
                 Login
               </Link>
@@ -158,7 +158,7 @@ export default function Navbar() {
           {/* Mobile hamburger */}
           <button
             onClick={() => setMobileOpen((o) => !o)}
-            className="md:hidden w-10 h-10 rounded-lg hover:bg-slate-100 grid place-items-center text-slate-700"
+            className="md:hidden w-10 h-10 rounded-lg hover:bg-zinc-100 grid place-items-center text-zinc-700"
             aria-label="Menu"
           >
             {mobileOpen ? "✕" : "☰"}
@@ -168,7 +168,7 @@ export default function Navbar() {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-3 py-3 space-y-1">
+        <div className="md:hidden border-t border-zinc-200 bg-white px-3 py-3 space-y-1">
           {links.map((l) => (
             <NavLink
               key={l.to}
@@ -184,19 +184,19 @@ export default function Navbar() {
             <button
               key={s.id}
               onClick={() => handleSection(s.id)}
-              className="w-full text-left px-4 py-3 rounded-lg text-sm text-slate-600 hover:bg-slate-100"
+              className="w-full text-left px-4 py-3 rounded-lg text-sm text-zinc-600 hover:bg-zinc-100"
             >
               {s.label}
             </button>
           ))}
 
-          <div className="border-t border-slate-100 pt-2 mt-2">
+          <div className="border-t border-zinc-100 pt-2 mt-2">
             {isAuthenticated ? (
               <>
                 <Link
                   to="/dashboard"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100"
+                  className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-zinc-700 hover:bg-zinc-100"
                 >
                   <span className="w-8 h-8 rounded-full overflow-hidden bg-brand-100 grid place-items-center text-xs font-bold text-brand-700">
                     {providerProfile?.photo ? (
@@ -219,7 +219,7 @@ export default function Navbar() {
                 <Link
                   to="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="block px-4 py-3 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100"
+                  className="block px-4 py-3 rounded-lg text-sm font-medium text-zinc-700 hover:bg-zinc-100"
                 >
                   Login
                 </Link>
