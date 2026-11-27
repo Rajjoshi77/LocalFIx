@@ -105,7 +105,14 @@ export default function Booking() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-10">
-      <Link to="/search" className="text-sm text-slate-500 hover:text-brand-600">
+      <nav className="text-xs text-slate-400 flex items-center gap-1.5" aria-label="Breadcrumb">
+        <Link to="/" className="hover:text-brand-600">Home</Link>
+        <span>›</span>
+        <Link to="/search" className="hover:text-brand-600">Find Services</Link>
+        <span>›</span>
+        <span className="text-slate-600 font-medium">Book appointment</span>
+      </nav>
+      <Link to="/search" className="text-sm text-slate-500 hover:text-brand-600 inline-block mt-2">
         ← Back to search results
       </Link>
 

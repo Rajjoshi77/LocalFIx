@@ -27,6 +27,14 @@ export default function Search() {
     setSearchParams(next, { replace: true });
   };
 
+  const hasFilters =
+    !!category || !!minRating || !!maxPrice || sort !== "smart" || radius !== "10";
+
+  const resetFilters = () => {
+    const next = new URLSearchParams({ lat, lng, area: areaName });
+    setSearchParams(next, { replace: true });
+  };
+
   useEffect(() => {
     api.get("/services").then((res) => setCategories(res.data.categories));
   }, []);
@@ -160,6 +168,14 @@ export default function Search() {
           <option value="price">Lowest price</option>
           <option value="distance">Nearest</option>
         </select>
+        {hasFilters && (
+          <button
+            onClick={resetFilters}
+            className="text-sm px-3 py-2 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50"
+          >
+            ✕ Reset filters
+          </button>
+        )}
       </div>
 
       {/* Results */}
