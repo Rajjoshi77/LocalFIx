@@ -89,24 +89,22 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Desktop primary nav */}
+        {/* Desktop primary nav — identical on every page */}
         <nav className="hidden md:flex items-center gap-1">
           {links.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end} className={navLinkCls}>
               {l.label}
             </NavLink>
           ))}
-          {/* Landing page section anchors (home only, keeps desktop nav uncluttered) */}
-          {location.pathname === "/" &&
-            SECTIONS.map((s) => (
-              <button
-                key={s.id}
-                onClick={() => handleSection(s.id)}
-                className="px-3 py-2 rounded-lg text-sm text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
-              >
-                {s.label}
-              </button>
-            ))}
+          {SECTIONS.map((s) => (
+            <button
+              key={s.id}
+              onClick={() => handleSection(s.id)}
+              className="px-3 py-2 rounded-full text-sm text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
+            >
+              {s.label}
+            </button>
+          ))}
         </nav>
 
         <div className="flex items-center gap-2">
