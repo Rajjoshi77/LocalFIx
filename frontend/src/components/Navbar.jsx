@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import NotificationsBell from "./NotificationsBell.jsx";
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -31,6 +32,7 @@ export default function Navbar() {
         <div className="flex items-center gap-3">
           {isAuthenticated ? (
             <>
+              <NotificationsBell />
               <Link
                 to="/dashboard"
                 className="text-sm font-medium text-slate-700 hover:text-brand-600"

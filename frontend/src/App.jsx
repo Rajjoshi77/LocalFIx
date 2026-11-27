@@ -11,6 +11,9 @@ import ProviderProfile from "./pages/ProviderProfile.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import Search from "./pages/Search.jsx";
 import ProviderDetails from "./pages/ProviderDetails.jsx";
+import Booking from "./pages/Booking.jsx";
+import MyBookings from "./pages/MyBookings.jsx";
+import ProviderBookings from "./pages/ProviderBookings.jsx";
 
 export default function App() {
   return (
@@ -23,6 +26,30 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/search" element={<Search />} />
           <Route path="/providers/:id" element={<ProviderDetails />} />
+          <Route
+            path="/booking/:providerId"
+            element={
+              <ProtectedRoute roles={["customer"]}>
+                <Booking />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-bookings"
+            element={
+              <ProtectedRoute roles={["customer"]}>
+                <MyBookings />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/provider/bookings"
+            element={
+              <ProtectedRoute roles={["provider"]}>
+                <ProviderBookings />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/dashboard"
             element={

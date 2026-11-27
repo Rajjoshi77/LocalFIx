@@ -8,6 +8,7 @@ import {
   getPublicProfile,
   searchProviders,
 } from "../controllers/providerController.js";
+import { getProviderBookings, getAvailableSlots } from "../controllers/bookingController.js";
 
 const router = Router();
 
@@ -25,7 +26,11 @@ router.post(
   uploadPhotoHandler
 );
 
+// Provider's incoming bookings
+router.get("/me/bookings", protect, authorize("provider"), getProviderBookings);
+
 // Public profile
+router.get("/:id/slots", getAvailableSlots);
 router.get("/:id", getPublicProfile);
 
 export default router;

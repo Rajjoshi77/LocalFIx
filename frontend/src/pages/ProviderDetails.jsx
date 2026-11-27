@@ -15,7 +15,6 @@ export default function ProviderDetails() {
   const [provider, setProvider] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [error, setError] = useState("");
-  const [bookingNote, setBookingNote] = useState(false);
 
   useEffect(() => {
     api
@@ -99,17 +98,17 @@ export default function ProviderDetails() {
         <div className="text-right">
           <div className="text-sm text-slate-400">Starting from</div>
           <div className="text-3xl font-bold text-slate-900">₹{provider.startingPrice}</div>
-          <button
-            disabled={!provider.availability?.isAvailable}
-            onClick={() => setBookingNote(true)}
-            className="mt-3 px-6 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-medium text-sm"
-          >
-            {provider.availability?.isAvailable ? "Book Now" : "Unavailable"}
-          </button>
-          {bookingNote && (
-            <p className="mt-2 text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-              Booking opens in Week 4 – search results and profiles are live now!
-            </p>
+          {provider.availability?.isAvailable ? (
+            <Link
+              to={`/booking/${provider._id}`}
+              className="mt-3 inline-block px-6 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm"
+            >
+              Book Now
+            </Link>
+          ) : (
+            <span className="mt-3 inline-block px-6 py-2.5 rounded-lg bg-slate-300 text-white font-medium text-sm cursor-not-allowed">
+              Unavailable
+            </span>
           )}
         </div>
       </div>
