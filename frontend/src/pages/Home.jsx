@@ -75,8 +75,18 @@ export default function Home() {
   return (
     <>
       {/* Hero */}
-      <section className="bg-gradient-to-b from-brand-950 via-brand-900 to-brand-800 text-white">
-        <div className="max-w-6xl mx-auto px-4 py-20 text-center">
+      <section className="relative text-white overflow-hidden">
+        {/* Background image */}
+        <img
+          src="/images/hero-professionals.png"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        {/* Dark overlay so text stays readable */}
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-brand-950/80 to-brand-900/85" />
+
+        <div className="relative max-w-6xl mx-auto px-4 py-20 text-center">
           <h1 className="text-4xl md:text-5xl font-bold leading-tight">
             Find Trusted Professionals
             <br />
