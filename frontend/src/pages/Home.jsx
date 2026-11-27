@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import api from "../services/api";
+import ProviderCard from "../components/ProviderCard.jsx";
+import { findArea } from "../utils/locations.js";
 
 const CATEGORY_ICONS = {
   zap: "⚡",
@@ -26,6 +28,27 @@ export default function Home() {
   const [problem, setProblem] = useState("");
   const [suggesting, setSuggesting] = useState(false);
   const [suggestion, setSuggestion] = useState(null); // {name, slug, icon, matched, confidence}
+  const [topPros, setTopPros] = useState([]);
+  const routeLocation = useLocation();
+
+  // Scroll to a section when arriving with a hash (e.g. from another page)
+  useEffect(() => {
+    if (routeLocation.hash) {
+      setTimeout(() => {
+        document
+          .getElementById(routeLocation.hash.slice(1))
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 200);
+    }
+  }, [routeLocation]);
+
+  // Top-rated professionals
+  useEffect(() => {
+    api
+      .get("/providers?lat=23.0225&lng=72.5714&radius=50&sort=rating")
+      .then((res) => setTopPros(res.data.providers.slice(0, 3)))
+      .catch(() => {});
+  }, []);
 
   const classifyProblem = async (e) => {
     e.preventDefault();
@@ -68,7 +91,12 @@ export default function Home() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              const params = new URLSearchParams({ lat: "23.0225", lng: "72.5714", area: location || "Ahmedabad" });
+              const area = findArea(location) || { lat: 23.0225, lng: 72.5714, name: location || "Ahmedabad" };
+              const params = new URLSearchParams({
+                lat: String(area.lat),
+                lng: String(area.lng),
+                area: area.name,
+              });
               if (service) params.set("category", service);
               navigate(`/search?${params.toString()}`);
             }}
@@ -150,7 +178,7 @@ export default function Home() {
       </section>
 
       {/* Categories */}
-      <section id="categories" className="max-w-6xl mx-auto px-4 py-14">
+      <section id="categories" className="max-w-6xl mx-auto px-4 py-14 scroll-mt-20">
         <h2 className="text-2xl font-bold text-slate-900 text-center">
           Popular Services
         </h2>
@@ -180,7 +208,7 @@ export default function Home() {
       </section>
 
       {/* How it works */}
-      <section id="how-it-works" className="bg-white border-y border-slate-200">
+      <section id="how-it-works" className="bg-white border-y border-slate-200 scroll-mt-20">
         <div className="max-w-6xl mx-auto px-4 py-14">
           <h2 className="text-2xl font-bold text-slate-900 text-center">
             How It Works
@@ -199,8 +227,25 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Top-rated professionals */}
+      <section id="top-pros" className="max-w-6xl mx-auto px-4 py-14 scroll-mt-20">
+        <h2 className="text-2xl font-bold text-slate-900 text-center">
+          Top-Rated Professionals
+        </h2>
+        <p className="text-slate-500 text-center mt-2">
+          Highest rated verified providers on LocalFix
+        </p>
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+          {topPros.length === 0
+            ? [...Array(3)].map((_, i) => (
+                <div key={i} className="h-64 rounded-xl bg-slate-200 animate-pulse" />
+              ))
+            : topPros.map((p) => <ProviderCard key={p._id} provider={p} />)}
+        </div>
+      </section>
+
       {/* CTA for providers */}
-      <section id="top-pros" className="max-w-6xl mx-auto px-4 py-14 text-center">
+      <section className="max-w-6xl mx-auto px-4 pb-14 text-center">
         <h2 className="text-2xl font-bold text-slate-900">
           Are you a service professional?
         </h2>

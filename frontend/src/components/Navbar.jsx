@@ -1,14 +1,31 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import NotificationsBell from "./NotificationsBell.jsx";
 
 export default function Navbar() {
   const { user, providerProfile, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogout = async () => {
     await logout();
     navigate("/");
+  };
+
+  // Scroll to a landing-page section; if we're on another page, go home first
+  const scrollToSection = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handleSection = (id) => {
+    if (location.pathname === "/") {
+      scrollToSection(id);
+    } else {
+      navigate("/");
+      // wait for the home page to render, then scroll
+      setTimeout(() => scrollToSection(id), 150);
+    }
   };
 
   return (
@@ -24,9 +41,24 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden md:flex items-center gap-6 text-sm text-slate-600">
-          <a href="#categories" className="hover:text-brand-600">Services</a>
-          <a href="#how-it-works" className="hover:text-brand-600">How it works</a>
-          <a href="#top-pros" className="hover:text-brand-600">Top Pros</a>
+          <button
+            onClick={() => handleSection("categories")}
+            className="hover:text-brand-600"
+          >
+            Services
+          </button>
+          <button
+            onClick={() => handleSection("how-it-works")}
+            className="hover:text-brand-600"
+          >
+            How it works
+          </button>
+          <button
+            onClick={() => handleSection("top-pros")}
+            className="hover:text-brand-600"
+          >
+            Top Pros
+          </button>
         </nav>
 
         <div className="flex items-center gap-3">

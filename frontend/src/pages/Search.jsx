@@ -2,16 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api";
 import ProviderCard from "../components/ProviderCard";
-
-// Preset locations around Ahmedabad (no Maps API needed)
-const AREAS = [
-  { name: "Ahmedabad (center)", lat: 23.0225, lng: 72.5714 },
-  { name: "Navrangpura", lat: 23.0362, lng: 72.559 },
-  { name: "Satellite", lat: 23.0276, lng: 72.5099 },
-  { name: "Maninagar", lat: 23.0017, lng: 72.6027 },
-  { name: "Bopal", lat: 23.0297, lng: 72.465 },
-  { name: "Vastrapur", lat: 23.0365, lng: 72.5331 },
-];
+import { AREAS } from "../utils/locations.js";
 
 export default function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
