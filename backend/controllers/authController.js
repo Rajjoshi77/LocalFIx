@@ -62,10 +62,15 @@ export const register = asyncHandler(async (req, res) => {
   });
 });
 
+const cleanText = (v) => (typeof v === "string" ? v.replace(/[<>]/g, "").trim() : "");
+
 // POST /api/auth/login
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
+  if (typeof email !== "string" || typeof password !== "string") {
+    throw new ApiError(401, "Invalid email or password");
+  }
   if (!email || !password) {
     throw new ApiError(400, "Email and password are required");
   }
@@ -96,6 +101,71 @@ export const login = asyncHandler(async (req, res) => {
 export const logout = asyncHandler(async (req, res) => {
   res.clearCookie("token");
   res.json({ success: true, message: "Logged out" });
+});
+
+// PUT /api/auth/profile — update own account details (name/phone/area)
+export const updateProfile = asyncHandler(async (req, res) => {
+  const { name, phone, area } = req.body;
+
+  const updates = {};
+  if (name !== undefined) {
+    const cleanName = cleanText(name);
+    if (cleanName.length < 2 || cleanName.length > 60) {
+      throw new ApiError(400, "Name must be 2–60 characters");
+    }
+    updates.name = cleanName;
+  }
+  if (phone !== undefined) {
+    if (phone && !/^[\d+\-\s()]{6,15}$/.test(phone)) {
+      throw new ApiError(400, "Phone number is not valid");
+    }
+    updates.phone = phone.trim();
+  }
+  if (area !== undefined) {
+    const cleanArea = cleanText(area);
+    if (cleanArea.length > 60) {
+      throw new ApiError(400, "Area must be under 60 characters");
+    }
+    updates["address.area"] = cleanArea;
+  }
+
+  if (Object.keys(updates).length === 0) {
+    throw new ApiError(400, "Nothing to update");
+  }
+
+  const user = await User.findByIdAndUpdate(req.user._id, updates, {
+    new: true,
+    runValidators: true,
+  });
+  res.json({ success: true, user });
+});
+
+// PUT /api/auth/change-password — verify current, set new
+export const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+
+  if (!currentPassword || !newPassword) {
+    throw new ApiError(400, "Current and new password are required");
+  }
+  if (newPassword.length < 8) {
+    throw new ApiError(400, "New password must be at least 8 characters");
+  }
+  if (newPassword === currentPassword) {
+    throw new ApiError(400, "New password must be different from the current one");
+  }
+
+  const user = await User.findById(req.user._id).select("+password");
+  if (!(await user.comparePassword(currentPassword))) {
+    throw new ApiError(401, "Current password is incorrect");
+  }
+
+  user.password = newPassword;
+  await user.save();
+
+  // Re-issue the cookie so the session stays valid after the hash changes
+  const token = signToken(user._id);
+  res.cookie("token", token, cookieOptions);
+  res.json({ success: true, message: "Password updated" });
 });
 
 // GET /api/auth/me

@@ -8,6 +8,8 @@ import {
   verifyProvider,
   createCategory,
   deleteCategory,
+  getBookings,
+  cancelBooking,
 } from "../controllers/adminController.js";
 
 const router = Router();
@@ -16,6 +18,8 @@ router.use(protect, authorize("admin"));
 
 router.get("/dashboard", getDashboard);
 router.get("/users", getUsers);
+router.get("/bookings", getBookings);
+router.patch("/bookings/:id/cancel", cancelBooking);
 router.patch("/users/:id/block", setUserBlocked);
 router.get("/providers", getProviders);
 router.patch("/providers/:id/verify", verifyProvider);

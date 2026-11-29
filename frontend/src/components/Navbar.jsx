@@ -21,6 +21,7 @@ const linksFor = (role) => {
   if (role === "admin") {
     links.push({ to: "/admin", label: "Admin Panel" });
   }
+  links.push({ to: "/profile", label: "My Profile" });
   return links;
 };
 

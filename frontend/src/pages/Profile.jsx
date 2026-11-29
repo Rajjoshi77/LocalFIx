@@ -1,0 +1,169 @@
+import { useState } from "react";
+import { useAuth } from "../context/AuthContext.jsx";
+import { getErrorMessage } from "../services/api";
+import api from "../services/api";
+import Reveal from "../components/Reveal.jsx";
+
+export default function Profile() {
+  const { user, updateUser } = useAuth();
+  const [form, setForm] = useState({
+    name: user?.name || "",
+    phone: user?.phone || "",
+    area: user?.address?.area || "",
+  });
+  const [pwd, setPwd] = useState({ currentPassword: "", newPassword: "" });
+  const [msg, setMsg] = useState({ type: "", text: "" });
+  const [pwdMsg, setPwdMsg] = useState({ type: "", text: "" });
+  const [saving, setSaving] = useState(false);
+  const [savingPwd, setSavingPwd] = useState(false);
+
+  const inputCls =
+    "w-full px-4 py-3 rounded-xl border border-zinc-300 focus:outline-none focus:border-brand-500";
+
+  const saveProfile = async (e) => {
+    e.preventDefault();
+    setMsg({ type: "", text: "" });
+    setSaving(true);
+    try {
+      const { data } = await api.put("/auth/profile", form);
+      updateUser(data.user);
+      setMsg({ type: "ok", text: "Profile updated successfully" });
+    } catch (err) {
+      setMsg({ type: "err", text: getErrorMessage(err) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const savePassword = async (e) => {
+    e.preventDefault();
+    setPwdMsg({ type: "", text: "" });
+    setSavingPwd(true);
+    try {
+      await api.put("/auth/change-password", pwd);
+      setPwd({ currentPassword: "", newPassword: "" });
+      setPwdMsg({ type: "ok", text: "Password changed successfully" });
+    } catch (err) {
+      setPwdMsg({ type: "err", text: getErrorMessage(err) });
+    } finally {
+      setSavingPwd(false);
+    }
+  };
+
+  const Notice = ({ m }) =>
+    m.text ? (
+      <div
+        className={`p-3 rounded-xl text-sm ${
+          m.type === "ok"
+            ? "bg-green-50 border border-green-200 text-green-700"
+            : "bg-red-50 border border-red-200 text-red-700"
+        }`}
+      >
+        {m.text}
+      </div>
+    ) : null;
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-10">
+      <Reveal>
+        <span className="text-xs font-mono uppercase tracking-widest text-brand-600">
+          Account settings
+        </span>
+        <h1 className="text-3xl font-display font-medium tracking-tight text-zinc-900 mt-2">
+          My Profile
+        </h1>
+        <p className="text-zinc-500 mt-1 text-sm">
+          Manage your account details and security.
+        </p>
+      </Reveal>
+
+      <Reveal className="mt-8 bg-white rounded-2xl border border-zinc-200 p-7 shadow-sm">
+        <h2 className="font-semibold text-zinc-900 mb-1">Account details</h2>
+        <p className="text-xs text-zinc-400 mb-5">
+          Signed in as {user?.email} · role: {user?.role}
+        </p>
+        <Notice m={msg} />
+        <form onSubmit={saveProfile} className="mt-3 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 mb-1.5">Full name</label>
+            <input
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className={inputCls}
+              minLength={2}
+              maxLength={60}
+              required
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-zinc-700 mb-1.5">Phone</label>
+              <input
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                className={inputCls}
+                placeholder="9876543210"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-zinc-700 mb-1.5">Area</label>
+              <input
+                value={form.area}
+                onChange={(e) => setForm({ ...form, area: e.target.value })}
+                className={inputCls}
+                placeholder="Navrangpura"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-7 py-2.5 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-sm font-medium disabled:opacity-60 active:scale-[0.98] transition-transform"
+          >
+            {saving ? "Saving…" : "Save changes"}
+          </button>
+        </form>
+      </Reveal>
+
+      <Reveal className="mt-5 bg-white rounded-2xl border border-zinc-200 p-7 shadow-sm">
+        <h2 className="font-semibold text-zinc-900 mb-1">Change password</h2>
+        <p className="text-xs text-zinc-400 mb-5">Use at least 8 characters.</p>
+        <Notice m={pwdMsg} />
+        <form onSubmit={savePassword} className="mt-3 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 mb-1.5">
+              Current password
+            </label>
+            <input
+              type="password"
+              value={pwd.currentPassword}
+              onChange={(e) => setPwd({ ...pwd, currentPassword: e.target.value })}
+              className={inputCls}
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 mb-1.5">
+              New password
+            </label>
+            <input
+              type="password"
+              value={pwd.newPassword}
+              onChange={(e) => setPwd({ ...pwd, newPassword: e.target.value })}
+              className={inputCls}
+              minLength={8}
+              required
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={savingPwd}
+            className="px-7 py-2.5 rounded-full bg-zinc-900 hover:bg-zinc-700 text-white text-sm font-medium disabled:opacity-60 active:scale-[0.98] transition-transform"
+          >
+            {savingPwd ? "Updating…" : "Update password"}
+          </button>
+        </form>
+      </Reveal>
+    </div>
+  );
+}

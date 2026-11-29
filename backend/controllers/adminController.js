@@ -1,5 +1,6 @@
 import User from "../models/User.js";
 import Provider from "../models/Provider.js";
+import Notification from "../models/Notification.js";
 import Category from "../models/Category.js";
 import Booking from "../models/Booking.js";
 import { asyncHandler, ApiError } from "../utils/helpers.js";
@@ -65,10 +66,85 @@ export const getDashboard = asyncHandler(async (req, res) => {
   });
 });
 
-// GET /api/admin/users
+// GET /api/admin/users (paginated, searchable)
 export const getUsers = asyncHandler(async (req, res) => {
-  const users = await User.find().sort({ createdAt: -1 });
-  res.json({ success: true, users });
+  const page = Math.max(1, parseInt(req.query.page) || 1);
+  const limit = Math.min(50, parseInt(req.query.limit) || 20);
+  const { role, q } = req.query;
+
+  const filter = {};
+  if (role && ["customer", "provider", "admin"].includes(role)) filter.role = role;
+  if (q) {
+    const rx = { $regex: String(q).slice(0, 60), $options: "i" };
+    filter.$or = [{ name: rx }, { email: rx }];
+  }
+
+  const [users, total] = await Promise.all([
+    User.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit),
+    User.countDocuments(filter),
+  ]);
+
+  res.json({ success: true, users, total, page, pages: Math.ceil(total / limit) });
+});
+
+// GET /api/admin/bookings (paginated, status filter)
+export const getBookings = asyncHandler(async (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page) || 1);
+  const limit = Math.min(50, parseInt(req.query.limit) || 20);
+  const { status } = req.query;
+
+  const filter = {};
+  if (status && Booking.schema.path("status").enumValues.includes(status)) {
+    filter.status = status;
+  }
+
+  const [bookings, total] = await Promise.all([
+    Booking.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate("customerId", "name email")
+      .populate("providerId", "businessName"),
+    Booking.countDocuments(filter),
+  ]);
+
+  res.json({ success: true, bookings, total, page, pages: Math.ceil(total / limit) });
+});
+
+// PATCH /api/admin/bookings/:id/cancel — admin force-cancels a booking
+export const cancelBooking = asyncHandler(async (req, res) => {
+  const booking = await Booking.findById(req.params.id);
+  if (!booking) throw new ApiError(404, "Booking not found");
+  if (["completed", "cancelled"].includes(booking.status)) {
+    throw new ApiError(400, `Cannot cancel a ${booking.status} booking`);
+  }
+
+  booking.status = "cancelled";
+  booking.statusHistory.push({ status: "cancelled", by: req.user._id });
+  await booking.save();
+
+  await Notification.create({
+    userId: booking.customerId,
+    type: "booking",
+    title: "Booking cancelled",
+    message: `Your booking on ${booking.serviceDate.toDateString()} was cancelled by an administrator.`,
+    link: `/my-bookings`,
+  });
+  const providerUser = await Provider.findById(booking.providerId).select("userId");
+  if (providerUser) {
+    await Notification.create({
+      userId: providerUser.userId,
+      type: "booking",
+      title: "Booking cancelled",
+      message: `A booking on ${booking.serviceDate.toDateString()} was cancelled by an administrator.`,
+      link: `/provider/bookings`,
+    });
+  }
+
+  res.json({ success: true, booking });
 });
 
 // PATCH /api/admin/users/:id/block - block or unblock a user

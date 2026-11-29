@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import api from "../services/api";
 import { useAuth } from "../context/AuthContext.jsx"
 import Reveal from "../components/Reveal.jsx";
 
@@ -34,7 +36,7 @@ const ROLE_CARDS = {
         to: "/provider/bookings",
         note: "Accept, reject and manage incoming requests",
       },
-      { label: "Earnings", to: null, note: "Coming next" },
+      { label: "My Profile", to: "/profile", note: "Account details and password" },
     ],
   },
   admin: {
@@ -53,6 +55,15 @@ const ROLE_CARDS = {
 export default function Dashboard() {
   const { user, providerProfile } = useAuth();
   const card = ROLE_CARDS[user.role] || ROLE_CARDS.customer;
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+    if (user.role !== "provider") return;
+    api
+      .get("/providers/me/stats")
+      .then(({ data }) => setStats(data.stats))
+      .catch(() => {});
+  }, [user.role]);
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-10">
@@ -101,6 +112,22 @@ export default function Dashboard() {
       </Reveal>
 
       <p className="text-zinc-500 mt-8 mb-4">{card.description}</p>
+
+      {user.role === "provider" && stats && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          {[
+            { label: "Total jobs", value: stats.totalJobs },
+            { label: "Completed", value: stats.completedJobs },
+            { label: "Active now", value: stats.pendingJobs },
+            { label: "Revenue (₹)", value: stats.revenue.toLocaleString("en-IN") },
+          ].map((s) => (
+            <div key={s.label} className="bg-white rounded-2xl border border-zinc-200 p-5 shadow-sm">
+              <div className="text-3xl font-display font-medium tracking-tight text-zinc-900">{s.value}</div>
+              <div className="text-xs font-mono uppercase tracking-widest text-zinc-400 mt-1">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {card.links.map((item) => {

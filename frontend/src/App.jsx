@@ -9,6 +9,7 @@ import Register from "./pages/Register.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import ProviderProfile from "./pages/ProviderProfile.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
+import Profile from "./pages/Profile.jsx";
 import Search from "./pages/Search.jsx";
 import ProviderDetails from "./pages/ProviderDetails.jsx";
 import Booking from "./pages/Booking.jsx";
@@ -63,6 +64,14 @@ export default function App() {
             element={
               <ProtectedRoute roles={["provider"]}>
                 <ProviderProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
               </ProtectedRoute>
             }
           />

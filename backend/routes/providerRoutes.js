@@ -7,6 +7,7 @@ import {
   uploadPhoto as uploadPhotoHandler,
   getPublicProfile,
   searchProviders,
+  getMyStats,
 } from "../controllers/providerController.js";
 import { getProviderBookings, getAvailableSlots } from "../controllers/bookingController.js";
 
@@ -26,8 +27,9 @@ router.post(
   uploadPhotoHandler
 );
 
-// Provider's incoming bookings
+// Provider's incoming bookings + dashboard stats
 router.get("/me/bookings", protect, authorize("provider"), getProviderBookings);
+router.get("/me/stats", protect, authorize("provider"), getMyStats);
 
 // Public profile (optional auth so owners/admins can preview unverified profiles)
 router.get("/:id/slots", getAvailableSlots);

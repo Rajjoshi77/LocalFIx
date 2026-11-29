@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 
-const TABS = ["Overview", "Users", "Providers", "Categories"];
+const TABS = ["Overview", "Bookings", "Users", "Providers", "Categories"];
 
 const STAT_CARDS = [
   { key: "totalCustomers", label: "Customers", icon: "🏠" },
@@ -33,6 +33,8 @@ export default function AdminDashboard() {
   const [providers, setProviders] = useState([]);
   const [categories, setCategories] = useState([]);
   const [newCategory, setNewCategory] = useState({ name: "", description: "", icon: "" });
+  const [allBookings, setAllBookings] = useState([]);
+  const [bookingStatus, setBookingStatus] = useState("");
   const [error, setError] = useState("");
 
   const loadDashboard = () =>
@@ -66,7 +68,23 @@ export default function AdminDashboard() {
     if (tab === "Users") loadUsers().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Providers") loadProviders().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Categories") loadCategories().catch((err) => setError(getErrorMessage(err)));
+    if (tab === "Bookings") loadBookings().catch((err) => setError(getErrorMessage(err)));
   }, [tab]);
+
+  const loadBookings = (status = bookingStatus) =>
+    api
+      .get(`/admin/bookings${status ? `?status=${status}` : ""}`)
+      .then((res) => setAllBookings(res.data.bookings))
+      .catch((err) => setError(getErrorMessage(err)));
+
+  const forceCancel = async (id) => {
+    try {
+      await api.patch(`/admin/bookings/${id}/cancel`);
+      loadBookings();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  };
 
   const toggleBlock = async (user) => {
     setError("");
@@ -351,6 +369,70 @@ export default function AdminDashboard() {
       )}
 
       {/* Categories */}
+      {tab === "Bookings" && (
+        <div className="mt-6">
+          <div className="flex flex-wrap gap-2 mb-4">
+            {["", "pending", "accepted", "in_progress", "completed", "cancelled", "rejected"].map((s) => (
+              <button
+                key={s || "all"}
+                onClick={() => {
+                  setBookingStatus(s);
+                  loadBookings(s);
+                }}
+                className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all ${
+                  bookingStatus === s
+                    ? "bg-brand-600 text-white"
+                    : "bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50"
+                }`}
+              >
+                {s || "All"}
+              </button>
+            ))}
+          </div>
+          <div className="bg-white rounded-xl border border-zinc-200 overflow-x-auto">
+            <table className="w-full min-w-[700px]">
+              <thead className="bg-zinc-50 border-b border-zinc-200">
+                <tr>
+                  <th className={th}>Customer</th>
+                  <th className={th}>Provider</th>
+                  <th className={th}>Date</th>
+                  <th className={th}>Slot</th>
+                  <th className={th}>Status</th>
+                  <th className={th}>Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {allBookings.map((b) => (
+                  <tr key={b._id}>
+                    <td className={`${td} font-medium`}>{b.customerId?.name}</td>
+                    <td className={td}>{b.providerId?.businessName}</td>
+                    <td className={td}>{new Date(b.serviceDate).toLocaleDateString()}</td>
+                    <td className={td}>{b.timeSlot}</td>
+                    <td className={td}>
+                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-zinc-100 text-zinc-700">
+                        {b.status}
+                      </span>
+                    </td>
+                    <td className={td}>
+                      {!["completed", "reviewed", "cancelled", "rejected"].includes(b.status) ? (
+                        <button
+                          onClick={() => forceCancel(b._id)}
+                          className="text-sm px-3 py-1.5 rounded-lg border border-zinc-300 text-zinc-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200"
+                        >
+                          Force cancel
+                        </button>
+                      ) : (
+                        <span className="text-xs text-zinc-400">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {tab === "Categories" && (
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
           <form onSubmit={addCategory} className="bg-white rounded-xl border border-zinc-200 p-5 space-y-3">

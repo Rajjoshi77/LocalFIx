@@ -3,6 +3,73 @@ import Category from "../models/Category.js";
 import mongoose from "mongoose";
 import { asyncHandler, ApiError, haversineKm } from "../utils/helpers.js";
 
+// GET /api/providers/me/stats - dashboard stats for the logged-in provider
+export const getMyStats = asyncHandler(async (req, res) => {
+  const provider = await Provider.findOne({ userId: req.user._id });
+  if (!provider) throw new ApiError(404, "Provider profile not found");
+
+  const Booking = mongoose.model("Booking");
+  const providerId = provider._id;
+
+  const [totals, byStatus, recent] = await Promise.all([
+    Booking.aggregate([
+      { $match: { providerId, status: { $in: ["completed", "in_progress", "accepted", "pending"] } } },
+      {
+        $group: {
+          _id: null,
+          totalJobs: { $sum: 1 },
+          completedJobs: { $sum: { $cond: [{ $eq: ["$status", "completed"] }, 1, 0] } },
+          revenue: {
+            $sum: {
+              $cond: [{ $eq: ["$status", "completed"] }, "$estimatedPrice", 0],
+            },
+          },
+          potential: {
+            $sum: {
+              $cond: [
+                { $ne: ["$status", "completed"] },
+                "$estimatedPrice",
+                0,
+              ],
+            },
+          },
+        },
+      },
+    ]),
+    Booking.aggregate([
+      { $match: { providerId } },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]),
+    Booking.find({ providerId, status: "completed" })
+      .sort({ updatedAt: -1 })
+      .limit(5)
+      .populate("customerId", "name"),
+  ]);
+
+  const statusCounts = {};
+  for (const s of byStatus) statusCounts[s._id] = s.count;
+
+  res.json({
+    success: true,
+    stats: {
+      totalJobs: totals[0]?.totalJobs || 0,
+      completedJobs: totals[0]?.completedJobs || 0,
+      pendingJobs: (statusCounts.pending || 0) + (statusCounts.accepted || 0) + (statusCounts.in_progress || 0),
+      revenue: totals[0]?.revenue || 0,
+      potentialRevenue: totals[0]?.potential || 0,
+      rating: provider.averageRating || 0,
+      reviewCount: provider.reviewCount || 0,
+      isVerified: provider.isVerified,
+      recentCompleted: recent.map((b) => ({
+        _id: b._id,
+        customer: b.customerId?.name,
+        serviceDate: b.serviceDate,
+        amount: b.estimatedPrice,
+      })),
+    },
+  });
+});
+
 // GET /api/providers/me - provider's own profile
 export const getMyProfile = asyncHandler(async (req, res) => {
   const provider = await Provider.findOne({ userId: req.user._id }).populate(

@@ -4,6 +4,8 @@ import { fileURLToPath } from "url";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import connectDB from "./config/db.js";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
 
@@ -17,25 +19,64 @@ import bookingRoutes from "./routes/bookingRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const isProd = process.env.NODE_ENV === "production";
 
 connectDB();
 
 const app = express();
 
-// Middleware
+// Behind a proxy (Render/Vercel) so rate limiting sees real IPs
+app.set("trust proxy", 1);
+
+// ── Security headers ─────────────────────────────────────────────
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" }, // allow images from frontend origin
+  })
+);
+
+// ── CORS ─────────────────────────────────────────────────────────
 app.use(
   cors({
-    origin: process.env.CLIENT_URL?.split(",") || "http://localhost:5173",
+    origin: process.env.CLIENT_URL?.split(",").map((s) => s.trim()) || "http://localhost:5173",
     credentials: true,
   })
 );
+
+// ── Body parsing ─────────────────────────────────────────────────
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
-// Uploaded images
+// ── NoSQL injection sanitizer (strips $ / dotted keys) ───────────
+const sanitize = (obj) => {
+  if (typeof obj !== "object" || obj === null) return obj;
+  if (Array.isArray(obj)) return obj.map(sanitize);
+  const clean = {};
+  for (const [key, value] of Object.entries(obj)) {
+    const safeKey = key.replace(/^\$+|\./g, "_");
+    clean[safeKey] = sanitize(value);
+  }
+  return clean;
+};
+app.use((req, _res, next) => {
+  if (req.body && typeof req.body === "object") req.body = sanitize(req.body);
+  next();
+});
+
+// ── Rate limiting ────────────────────────────────────────────────
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { message: "Too many requests. Please slow down." },
+});
+app.use(globalLimiter);
+
+// ── Uploaded images ──────────────────────────────────────────────
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
-// Routes
+// ── Routes ───────────────────────────────────────────────────────
 app.use("/api", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/services", serviceRoutes);
@@ -49,6 +90,24 @@ app.use(notFound);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`LocalFix API listening on http://localhost:${PORT}`);
+const server = app.listen(PORT, () => {
+  console.log(`LocalFix API listening on http://localhost:${PORT} (${isProd ? "production" : "development"})`);
+});
+
+// ── Graceful shutdown ────────────────────────────────────────────
+const shutdown = (signal) => {
+  console.log(`${signal} received — shutting down gracefully`);
+  server.close(async () => {
+    const mongoose = (await import("mongoose")).default;
+    await mongoose.connection.close();
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 10000).unref();
+};
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
+
+// Surface unexpected crashes instead of dying silently
+process.on("unhandledRejection", (err) => {
+  console.error("Unhandled rejection:", err);
 });
