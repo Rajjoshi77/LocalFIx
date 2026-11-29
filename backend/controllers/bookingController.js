@@ -4,6 +4,7 @@ import Notification from "../models/Notification.js";
 import mongoose from "mongoose";
 import { asyncHandler, ApiError } from "../utils/helpers.js";
 import { geocodeAddress, haversineKm } from "../utils/geocode.js";
+import { sendEmail, templates } from "../utils/mailer.js";
 
 // Jobs finishing faster than this are flagged for audit
 const MIN_JOB_MINUTES = 15;
@@ -249,6 +250,23 @@ export const updateBookingStatus = asyncHandler(async (req, res) => {
   );
 
   await booking.populate("customerId", "name");
+
+  // Email the customer their Start OTP
+  if (status === "accepted") {
+    const customer = await mongoose.model("User").findById(booking.customerId).select("email");
+    if (customer) {
+      sendEmail({
+        to: customer.email,
+        ...templates.bookingAccepted(
+          provider.businessName,
+          booking.serviceDate.toISOString().slice(0, 10),
+          booking.timeSlot,
+          booking.otp.start.code
+        ),
+      });
+    }
+  }
+
   res.json({ success: true, booking: stripOtp(booking) });
 });
 
@@ -381,6 +399,16 @@ export const startJobWithOtp = asyncHandler(async (req, res) => {
   );
 
   await booking.populate("customerId", "name");
+
+  // Email the customer their End OTP
+  const startCustomer = await mongoose.model("User").findById(booking.customerId).select("email");
+  if (startCustomer) {
+    sendEmail({
+      to: startCustomer.email,
+      ...templates.jobStarted(provider.businessName, booking.otp.end.code),
+    });
+  }
+
   res.json({ success: true, booking: stripOtp(booking), message: "Job started" });
 });
 
@@ -429,6 +457,15 @@ export const endJobWithOtp = asyncHandler(async (req, res) => {
     "Job completed",
     `Service completed in ${durationMinutes} min. Bill: ₹${amount}. Rate your experience!`
   );
+
+  // Invoice email
+  const endCustomer = await mongoose.model("User").findById(booking.customerId).select("email");
+  if (endCustomer) {
+    sendEmail({
+      to: endCustomer.email,
+      ...templates.jobCompleted(provider.businessName, amount, durationMinutes),
+    });
+  }
 
   // Audit trail: flag unrealistically fast jobs for admin review
   if (booking.timer.flaggedFast) {

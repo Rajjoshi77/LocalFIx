@@ -10,6 +10,7 @@ import Dashboard from "./pages/Dashboard.jsx";
 import ProviderProfile from "./pages/ProviderProfile.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import Profile from "./pages/Profile.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
 import Search from "./pages/Search.jsx";
 import ProviderDetails from "./pages/ProviderDetails.jsx";
 import Booking from "./pages/Booking.jsx";
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/search" element={<Search />} />
           <Route path="/providers/:id" element={<ProviderDetails />} />
           <Route

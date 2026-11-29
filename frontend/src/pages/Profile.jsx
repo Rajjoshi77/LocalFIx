@@ -16,6 +16,33 @@ export default function Profile() {
   const [pwdMsg, setPwdMsg] = useState({ type: "", text: "" });
   const [saving, setSaving] = useState(false);
   const [savingPwd, setSavingPwd] = useState(false);
+  const [verifyCode, setVerifyCode] = useState("");
+  const [verifyMsg, setVerifyMsg] = useState("");
+  const [verifying, setVerifying] = useState(false);
+
+  const resendVerification = async () => {
+    setVerifyMsg("");
+    try {
+      const { data } = await api.post("/auth/resend-verification");
+      setVerifyMsg(data.message);
+    } catch (err) {
+      setVerifyMsg(getErrorMessage(err));
+    }
+  };
+
+  const verifyEmail = async () => {
+    setVerifyMsg("");
+    setVerifying(true);
+    try {
+      await api.post("/auth/verify-email", { code: verifyCode });
+      updateUser({ emailVerified: true });
+      setVerifyMsg("");
+    } catch (err) {
+      setVerifyMsg(getErrorMessage(err));
+    } finally {
+      setVerifying(false);
+    }
+  };
 
   const inputCls =
     "w-full px-4 py-3 rounded-xl border border-zinc-300 focus:outline-none focus:border-brand-500";
@@ -77,10 +104,42 @@ export default function Profile() {
         </p>
       </Reveal>
 
+      {user && !user.emailVerified && (
+        <Reveal className="mt-6 bg-amber-50 border border-amber-200 rounded-2xl p-6">
+          <h2 className="font-semibold text-amber-800 mb-1">📧 Verify your email</h2>
+          <p className="text-sm text-amber-700">
+            A 6-digit code was sent to <b>{user.email}</b>. Enter it below to secure your account.
+          </p>
+          {verifyMsg && <p className="text-sm text-amber-700 mt-2">{verifyMsg}</p>}
+          <div className="mt-3 flex gap-2 flex-wrap">
+            <input
+              value={verifyCode}
+              onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder="000000"
+              inputMode="numeric"
+              className="w-40 px-4 py-2.5 rounded-xl border border-amber-300 font-mono text-lg tracking-widest text-center focus:outline-none focus:border-amber-500"
+            />
+            <button
+              onClick={verifyEmail}
+              disabled={verifying || verifyCode.length !== 6}
+              className="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium disabled:opacity-60"
+            >
+              {verifying ? "Verifying…" : "Verify email"}
+            </button>
+            <button
+              onClick={resendVerification}
+              className="px-5 py-2.5 rounded-full border border-amber-300 text-amber-800 text-sm font-medium hover:bg-amber-100"
+            >
+              Resend code
+            </button>
+          </div>
+        </Reveal>
+      )}
+
       <Reveal className="mt-8 bg-white rounded-2xl border border-zinc-200 p-7 shadow-sm">
         <h2 className="font-semibold text-zinc-900 mb-1">Account details</h2>
         <p className="text-xs text-zinc-400 mb-5">
-          Signed in as {user?.email} · role: {user?.role}
+          Signed in as {user?.email} {user?.emailVerified ? "· ✓ verified" : "· unverified"} · role: {user?.role}
         </p>
         <Notice m={msg} />
         <form onSubmit={saveProfile} className="mt-3 space-y-4">

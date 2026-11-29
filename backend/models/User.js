@@ -44,6 +44,17 @@ const userSchema = new mongoose.Schema(
       },
     },
     isBlocked: { type: Boolean, default: false },
+
+    // Email lifecycle
+    emailVerified: { type: Boolean, default: false },
+    emailOtp: {
+      code: { type: String },
+      expiresAt: { type: Date },
+    },
+    passwordResetOtp: {
+      code: { type: String },
+      expiresAt: { type: Date },
+    },
   },
   {
     timestamps: true,
@@ -64,6 +75,20 @@ userSchema.pre("save", async function () {
     this.password = await bcrypt.hash(this.password, 10);
   }
 });
+
+// Issue a 6-digit OTP stored on this user; returns the plain code
+userSchema.methods.issueOtp = function (field, ttlMinutes) {
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  this[field] = { code, expiresAt: new Date(Date.now() + ttlMinutes * 60 * 1000) };
+  return code;
+};
+
+userSchema.methods.checkOtp = function (field, code) {
+  const otp = this[field];
+  if (!otp?.code || !code) return false;
+  if (otp.expiresAt < new Date()) return false;
+  return otp.code === String(code).trim();
+};
 
 userSchema.methods.comparePassword = function (candidate) {
   return bcrypt.compare(candidate, this.password);

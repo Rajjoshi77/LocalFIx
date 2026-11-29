@@ -105,6 +105,11 @@ export default function Login() {
             </button>
 
             <p className="text-sm text-center text-zinc-500 pt-1">
+              <Link to="/forgot-password" className="text-brand-600 font-medium hover:underline">
+                Forgot password?
+              </Link>
+            </p>
+            <p className="text-sm text-center text-zinc-500 pt-1">
               New to LocalFix?{" "}
               <Link to="/register" className="text-brand-600 font-medium hover:underline">
                 Create an account

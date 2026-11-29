@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import Provider from "../models/Provider.js";
 import { asyncHandler, ApiError } from "../utils/helpers.js";
+import { sendEmail, templates } from "../utils/mailer.js";
 
 const cookieOptions = {
   httpOnly: true,
@@ -55,11 +56,88 @@ export const register = asyncHandler(async (req, res) => {
   const token = signToken(user._id);
   res.cookie("token", token, cookieOptions);
 
+  // Welcome email + verification code (non-blocking)
+  const code = user.issueOtp("emailOtp", 30);
+  await user.save();
+  sendEmail({ to: user.email, ...templates.welcome(user.name, code) });
+
   res.status(201).json({
     success: true,
     token,
     user,
   });
+});
+
+// POST /api/auth/verify-email — confirm the email OTP
+export const verifyEmail = asyncHandler(async (req, res) => {
+  const { code } = req.body;
+  if (!/^\d{6}$/.test(String(code || ""))) {
+    throw new ApiError(400, "Enter the 6-digit code from your email");
+  }
+  const user = await User.findById(req.user._id);
+  if (user.emailVerified) return res.json({ success: true, message: "Email already verified" });
+  if (!user.checkOtp("emailOtp", code)) {
+    throw new ApiError(401, "Incorrect or expired code");
+  }
+  user.emailVerified = true;
+  user.emailOtp = undefined;
+  await user.save();
+  res.json({ success: true, user, message: "Email verified ✓" });
+});
+
+// POST /api/auth/resend-verification — re-issue the email OTP
+export const resendVerification = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id);
+  if (user.emailVerified) {
+    throw new ApiError(400, "Email is already verified");
+  }
+  const code = user.issueOtp("emailOtp", 30);
+  await user.save();
+  await sendEmail({ to: user.email, ...templates.verifyEmail(code) });
+  res.json({ success: true, message: `Verification code sent to ${user.email}` });
+});
+
+// POST /api/auth/forgot-password — email a password-reset OTP
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const email = String(req.body?.email || "").toLowerCase().trim();
+  if (!email) throw new ApiError(400, "Email is required");
+
+  const user = await User.findOne({ email });
+  // Always answer OK — never reveal whether an account exists
+  if (user && !user.isBlocked) {
+    const code = user.issueOtp("passwordResetOtp", 15);
+    await user.save();
+    await sendEmail({ to: user.email, ...templates.forgotPassword(code) });
+  }
+
+  res.json({
+    success: true,
+    message: "If an account exists with this email, a reset code has been sent.",
+  });
+});
+
+// POST /api/auth/reset-password — verify the emailed OTP and set a new password
+export const resetPassword = asyncHandler(async (req, res) => {
+  const { email, code, newPassword } = req.body;
+  if (!email || !code || !newPassword) {
+    throw new ApiError(400, "Email, code and new password are required");
+  }
+  if (String(newPassword).length < 8) {
+    throw new ApiError(400, "Password must be at least 8 characters");
+  }
+
+  const user = await User.findOne({ email: String(email).toLowerCase().trim() }).select("+password");
+  if (!user) throw new ApiError(400, "Invalid reset request");
+  if (!user.checkOtp("passwordResetOtp", code)) {
+    throw new ApiError(401, "Incorrect or expired reset code");
+  }
+
+  user.password = newPassword;
+  user.passwordResetOtp = undefined;
+  await user.save();
+
+  await sendEmail({ to: user.email, ...templates.passwordChanged() });
+  res.json({ success: true, message: "Password reset. You can log in now." });
 });
 
 const cleanText = (v) => (typeof v === "string" ? v.replace(/[<>]/g, "").trim() : "");
@@ -161,6 +239,8 @@ export const changePassword = asyncHandler(async (req, res) => {
 
   user.password = newPassword;
   await user.save();
+
+  sendEmail({ to: user.email, ...templates.passwordChanged() });
 
   // Re-issue the cookie so the session stays valid after the hash changes
   const token = signToken(user._id);
