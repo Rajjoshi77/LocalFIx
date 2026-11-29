@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
-import api, { getErrorMessage } from "../services/api"
+import api, { getErrorMessage } from "../services/api";
 import Reveal from "../components/Reveal.jsx";
 import ProviderCard from "../components/ProviderCard";
 import { AREAS } from "../utils/locations.js";
@@ -11,6 +11,7 @@ export default function Search() {
   const [providers, setProviders] = useState(null);
   const [error, setError] = useState("");
   const [geoStatus, setGeoStatus] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const category = searchParams.get("category") || "";
   const lat = searchParams.get("lat") || AREAS[0].lat;
@@ -78,148 +79,242 @@ export default function Search() {
   };
 
   const selectCls =
-    "px-3 py-2 rounded-lg border border-zinc-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white";
-  const chipCls = (active) =>
-    `px-3.5 py-2 rounded-lg border text-sm transition-colors ${
-      active
-        ? "border-brand-500 bg-brand-50 text-brand-700 font-medium"
-        : "border-zinc-300 text-zinc-600 hover:bg-zinc-50 bg-white"
-    }`;
+    "w-full px-3 py-2.5 rounded-xl border border-zinc-300 text-sm bg-white focus:outline-none focus:border-brand-500";
+  const labelCls = "text-[11px] font-mono uppercase tracking-widest text-zinc-400";
 
   const activeCategory = categories.find((c) => c.slug === category);
 
-  return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      <Reveal>
-        <span className="text-xs font-mono uppercase tracking-widest text-brand-600">Search results</span>
-        <h1 className="text-3xl md:text-4xl font-display font-medium tracking-tight text-zinc-900 mt-2">
-          {activeCategory ? activeCategory.name : "All"} service providers
-        </h1>
-        <p className="text-zinc-500 text-sm mt-2">
-          Showing verified professionals near <b>{areaName}</b>, within {radius} km
-        </p>
-      </Reveal>
+  const activeFilterCount = [minRating && "rating", maxPrice && "price", sort !== "smart" && "sort"].filter(Boolean).length + (radius !== "10" ? 1 : 0);
 
-      {/* Category chips */}
-      <div className="mt-5 flex flex-wrap gap-2">
-        <button onClick={() => setParam("category", "")} className={chipCls(!category)}>
-          All
-        </button>
-        {categories.map((c) => (
-          <button
-            key={c._id}
-            onClick={() => setParam("category", c.slug)}
-            className={chipCls(category === c.slug)}
+  /* ── Filter panel (used in sidebar + mobile drawer) ── */
+  const FilterPanel = (
+    <div className="space-y-5">
+      {/* Location */}
+      <div>
+        <p className={labelCls}>Location</p>
+        <div className="mt-2 space-y-2">
+          <select
+            value={`${lat},${lng}`}
+            onChange={(e) => {
+              const [nlat, nlng] = e.target.value.split(",");
+              const area = AREAS.find((a) => a.lat == nlat && a.lng == nlng);
+              setParam("lat", nlat);
+              setParam("lng", nlng);
+              setParam("area", area?.name || "Custom");
+            }}
+            className={selectCls}
           >
-            {c.name}
+            {AREAS.map((a) => (
+              <option key={a.name} value={`${a.lat},${a.lng}`}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={useMyLocation}
+            className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-zinc-300 text-sm text-zinc-600 hover:border-brand-400 hover:text-brand-700 hover:bg-brand-50 transition-colors"
+          >
+            📍 Use my location
           </button>
-        ))}
+          {geoStatus && <p className="text-xs text-zinc-500 px-1">{geoStatus}</p>}
+        </div>
       </div>
 
-      {/* Location + filters */}
-      <div className="mt-4 bg-white rounded-xl border border-zinc-200 p-4 flex flex-wrap items-center gap-2">
-        <select
-          value={`${lat},${lng}`}
-          onChange={(e) => {
-            const [nlat, nlng] = e.target.value.split(",");
-            const area = AREAS.find((a) => a.lat == nlat && a.lng == nlng);
-            setParam("lat", nlat);
-            setParam("lng", nlng);
-            setParam("area", area?.name || "Custom");
-          }}
-          className={selectCls}
-        >
-          {AREAS.map((a) => (
-            <option key={a.name} value={`${a.lat},${a.lng}`}>
-              {a.name}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          onClick={useMyLocation}
-          className="px-3 py-2 rounded-lg border border-brand-300 text-brand-700 text-sm hover:bg-brand-50"
-        >
-          📍 Use my location
-        </button>
-        {geoStatus && <span className="text-xs text-zinc-500">{geoStatus}</span>}
-
-        <span className="mx-2 hidden sm:block w-px h-6 bg-zinc-200" />
-
-        <select value={radius} onChange={(e) => setParam("radius", e.target.value)} className={selectCls}>
+      {/* Distance */}
+      <div>
+        <p className={labelCls}>Distance</p>
+        <select value={radius} onChange={(e) => setParam("radius", e.target.value)} className={`${selectCls} mt-2`}>
           {[3, 5, 10, 25, 50].map((r) => (
             <option key={r} value={r}>
               Within {r} km
             </option>
           ))}
         </select>
-        <select value={minRating} onChange={(e) => setParam("minRating", e.target.value)} className={selectCls}>
+      </div>
+
+      {/* Rating */}
+      <div>
+        <p className={labelCls}>Minimum rating</p>
+        <select value={minRating} onChange={(e) => setParam("minRating", e.target.value)} className={`${selectCls} mt-2`}>
           <option value="">Any rating</option>
-          <option value="4.5">4.5★ & above</option>
-          <option value="4">4★ & above</option>
-          <option value="3">3★ & above</option>
+          <option value="4.5">4.5★ &amp; above</option>
+          <option value="4">4★ &amp; above</option>
+          <option value="3">3★ &amp; above</option>
         </select>
+      </div>
+
+      {/* Price */}
+      <div>
+        <p className={labelCls}>Max price (₹ per visit)</p>
         <input
           type="number"
-          placeholder="Max price ₹"
+          min="0"
+          placeholder="No limit"
           value={maxPrice}
           onChange={(e) => setParam("maxPrice", e.target.value)}
-          className={`${selectCls} w-32`}
+          className={`${selectCls} mt-2`}
         />
-        <select value={sort} onChange={(e) => setParam("sort", e.target.value)} className={selectCls}>
+      </div>
+
+      {/* Sort */}
+      <div>
+        <p className={labelCls}>Sort by</p>
+        <select value={sort} onChange={(e) => setParam("sort", e.target.value)} className={`${selectCls} mt-2`}>
           <option value="smart">Best match</option>
           <option value="rating">Highest rated</option>
           <option value="price">Lowest price</option>
-          <option value="distance">Nearest</option>
+          <option value="distance">Nearest first</option>
         </select>
-        {hasFilters && (
-          <button
-            onClick={resetFilters}
-            className="text-sm px-3 py-2 rounded-lg text-zinc-500 hover:text-red-600 hover:bg-red-50"
-          >
-            ✕ Reset filters
-          </button>
-        )}
       </div>
 
-      {/* Results */}
-      <div className="mt-6">
-        {error && (
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
-            {error}
-          </div>
-        )}
+      {hasFilters && (
+        <button
+          onClick={resetFilters}
+          className="w-full py-2.5 rounded-full border border-zinc-300 text-sm text-zinc-600 hover:border-red-200 hover:bg-red-50 hover:text-red-600 transition-colors"
+        >
+          Reset all filters
+        </button>
+      )}
+    </div>
+  );
 
-        {!providers && !error && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className="h-64 rounded-xl bg-zinc-200 animate-pulse" />
-            ))}
-          </div>
-        )}
+  const categoryList = (
+    <div className="space-y-1">
+      <button
+        onClick={() => setParam("category", "")}
+        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm transition-colors ${
+          !category
+            ? "bg-brand-600 text-white font-medium"
+            : "text-zinc-600 hover:bg-zinc-100"
+        }`}
+      >
+        All services
+      </button>
+      {categories.map((c) => (
+        <button
+          key={c._id}
+          onClick={() => setParam("category", c.slug)}
+          className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+            category === c.slug
+              ? "bg-brand-600 text-white font-medium"
+              : "text-zinc-600 hover:bg-zinc-100"
+          }`}
+        >
+          <span className={category === c.slug ? "text-white/80" : "text-zinc-400"}>
+            {category === c.slug ? "●" : "○"}
+          </span>
+          <span className="text-left">{c.name}</span>
+        </button>
+      ))}
+    </div>
+  );
 
-        {providers && providers.length === 0 && (
-          <div className="text-center py-16">
-            <div className="text-4xl">🔍</div>
-            <p className="mt-4 font-medium text-zinc-700">No providers found</p>
-            <p className="text-sm text-zinc-500 mt-1">
-              Try increasing the radius or removing filters.
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-8">
+      {/* Compact header */}
+      <Reveal>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <span className="text-xs font-mono uppercase tracking-widest text-brand-600">Search results</span>
+            <h1 className="text-3xl font-display font-medium tracking-tight text-zinc-900 mt-1">
+              {activeCategory ? activeCategory.name : "All services"}
+            </h1>
+            <p className="text-zinc-500 text-sm mt-1">
+              Verified professionals near <b>{areaName}</b>
             </p>
           </div>
+          {/* Mobile filter toggle */}
+          <button
+            onClick={() => setFiltersOpen((o) => !o)}
+            className="lg:hidden flex items-center gap-2 px-4 py-2.5 rounded-full border border-zinc-300 bg-white text-sm font-medium text-zinc-700"
+          >
+            ⚙︎ Filters
+            {activeFilterCount > 0 && (
+              <span className="w-5 h-5 rounded-full bg-brand-600 text-white text-[11px] grid place-items-center">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
+      </Reveal>
+
+      <div className="mt-6 flex gap-8 items-start">
+        {/* ── Sidebar (desktop) ── */}
+        <aside className="hidden lg:block w-60 shrink-0 sticky top-24 space-y-6">
+          <div className="bg-white rounded-2xl border border-zinc-200 p-4 shadow-sm">
+            <p className={labelCls}>Service type</p>
+            <div className="mt-3">{categoryList}</div>
+          </div>
+          <div className="bg-white rounded-2xl border border-zinc-200 p-4 shadow-sm">
+            <p className={labelCls}>Filters</p>
+            <div className="mt-3">{FilterPanel}</div>
+          </div>
+        </aside>
+
+        {/* ── Mobile filter drawer ── */}
+        {filtersOpen && (
+          <div className="lg:hidden fixed inset-x-0 bottom-0 top-16 z-40 bg-paper overflow-y-auto px-4 py-5">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-display font-medium text-lg text-zinc-900">Filters</h2>
+              <button
+                onClick={() => setFiltersOpen(false)}
+                className="text-sm px-4 py-2 rounded-full bg-zinc-900 text-white"
+              >
+                Done
+              </button>
+            </div>
+            <div className="bg-white rounded-2xl border border-zinc-200 p-4 shadow-sm mb-4">
+              <p className={labelCls}>Service type</p>
+              <div className="mt-3">{categoryList}</div>
+            </div>
+            <div className="bg-white rounded-2xl border border-zinc-200 p-4 shadow-sm">
+              <p className={labelCls}>Filters</p>
+              <div className="mt-3">{FilterPanel}</div>
+            </div>
+          </div>
         )}
 
-        {providers && providers.length > 0 && (
-          <>
-            <p className="text-sm text-zinc-500 mb-3">
-              {providers.length} provider{providers.length > 1 ? "s" : ""} found
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {providers.map((p) => (
-                <ProviderCard key={p._id} provider={p} />
+        {/* ── Results column ── */}
+        <main className="flex-1 min-w-0">
+          {error && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+              {error}
+            </div>
+          )}
+
+          {!providers && !error && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="h-56 rounded-2xl bg-zinc-200/70 animate-pulse" />
               ))}
             </div>
-          </>
-        )}
+          )}
+
+          {providers && providers.length === 0 && (
+            <div className="text-center py-20 bg-white rounded-2xl border border-zinc-200">
+              <div className="text-4xl">🔍</div>
+              <p className="mt-4 font-medium text-zinc-700">No providers found</p>
+              <p className="text-sm text-zinc-500 mt-1">
+                Try increasing the distance radius or clearing filters.
+              </p>
+            </div>
+          )}
+
+          {providers && providers.length > 0 && (
+            <>
+              <p className="text-sm text-zinc-500 mb-3">
+                {providers.length} provider{providers.length > 1 ? "s" : ""} found
+                {radius && <span className="text-zinc-400"> · within {radius} km</span>}
+              </p>
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                {providers.map((p) => (
+                  <ProviderCard key={p._id} provider={p} />
+                ))}
+              </div>
+            </>
+          )}
+        </main>
       </div>
     </div>
   );
