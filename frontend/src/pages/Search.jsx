@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api";
 import Reveal from "../components/Reveal.jsx";
 import ProviderCard from "../components/ProviderCard";
-import { AREAS } from "../utils/locations.js";
+import { AREAS, getPosition, reverseGeocode } from "../utils/locations.js";
 
 export default function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -22,12 +22,16 @@ export default function Search() {
   const maxPrice = searchParams.get("maxPrice") || "";
   const sort = searchParams.get("sort") || "smart";
 
-  const setParam = (key, value) => {
+  // Batched update: pass { key: value }; "" or null removes the key
+  const setParams = (updates) => {
     const next = new URLSearchParams(searchParams);
-    if (value === "" || value == null) next.delete(key);
-    else next.set(key, value);
+    for (const [key, value] of Object.entries(updates)) {
+      if (value === "" || value == null) next.delete(key);
+      else next.set(key, value);
+    }
     setSearchParams(next, { replace: true });
   };
+  const setParam = (key, value) => setParams({ [key]: value });
 
   const hasFilters =
     !!category || !!minRating || !!maxPrice || sort !== "smart" || radius !== "10";
@@ -60,22 +64,36 @@ export default function Search() {
     fetchResults();
   }, [fetchResults]);
 
-  const useMyLocation = () => {
-    if (!navigator.geolocation) {
-      setGeoStatus("Geolocation is not supported by your browser");
-      return;
+  const [locating, setLocating] = useState(false);
+  const [detected, setDetected] = useState("");
+
+  const useMyLocation = async () => {
+    if (locating) return;
+    setLocating(true);
+    setGeoStatus("");
+    setDetected("");
+    try {
+      const pos = await getPosition();
+      const lat = pos.coords.latitude.toFixed(4);
+      const lng = pos.coords.longitude.toFixed(4);
+      setGeoStatus("Reading your area…");
+      const { name, matchedArea } = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
+      setGeoStatus("");
+      setDetected(name);
+      setParams({
+        lat: matchedArea ? matchedArea.lat : lat,
+        lng: matchedArea ? matchedArea.lng : lng,
+        area: name,
+      });
+    } catch (err) {
+      setGeoStatus(
+        err.code === 1
+          ? "Location permission denied — pick an area below instead"
+          : "Could not detect your location — pick an area below"
+      );
+    } finally {
+      setLocating(false);
     }
-    setGeoStatus("Detecting your location…");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setGeoStatus("");
-        setParam("lat", pos.coords.latitude.toFixed(4));
-        setParam("lng", pos.coords.longitude.toFixed(4));
-        setParam("area", "My location");
-      },
-      () => setGeoStatus("Could not get your location – pick an area instead"),
-      { timeout: 10000 }
-    );
   };
 
   const selectCls =
@@ -98,9 +116,7 @@ export default function Search() {
             onChange={(e) => {
               const [nlat, nlng] = e.target.value.split(",");
               const area = AREAS.find((a) => a.lat == nlat && a.lng == nlng);
-              setParam("lat", nlat);
-              setParam("lng", nlng);
-              setParam("area", area?.name || "Custom");
+              setParams({ lat: nlat, lng: nlng, area: area?.name || "Custom" });
             }}
             className={selectCls}
           >
@@ -113,11 +129,25 @@ export default function Search() {
           <button
             type="button"
             onClick={useMyLocation}
-            className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-zinc-300 text-sm text-zinc-600 hover:border-brand-400 hover:text-brand-700 hover:bg-brand-50 transition-colors"
+            disabled={locating}
+            className={`w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-sm transition-colors disabled:opacity-70 ${
+              detected
+                ? "border-brand-400 bg-brand-50 text-brand-700"
+                : "border-zinc-300 text-zinc-600 hover:border-brand-400 hover:text-brand-700 hover:bg-brand-50"
+            }`}
           >
-            📍 Use my location
+            {locating ? (
+              <>
+                <span className="w-4 h-4 rounded-full border-2 border-zinc-300 border-t-brand-600 animate-spin" />
+                Detecting…
+              </>
+            ) : detected ? (
+              <>📍 {detected}</>
+            ) : (
+              <>📍 Use my location</>
+            )}
           </button>
-          {geoStatus && <p className="text-xs text-zinc-500 px-1">{geoStatus}</p>}
+          {geoStatus && <p className="text-xs text-amber-600 px-1">{geoStatus}</p>}
         </div>
       </div>
 
