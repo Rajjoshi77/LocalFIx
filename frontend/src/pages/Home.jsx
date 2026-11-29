@@ -269,7 +269,7 @@ export default function Home() {
           <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {HOW_IT_WORKS.map((s, i) => (
               <Reveal key={s.step} delay={i * 100}>
-                <div className="p-7 rounded-2xl bg-paper border border-zinc-200 hover:border-brand-300 hover:-tranzinc-y-1 transition-all duration-300">
+                <div className="p-7 rounded-2xl bg-paper border border-zinc-200 hover:border-brand-300 hover:-translate-y-1 transition-all duration-300">
                   <div className="text-brand-600 font-mono text-sm">{s.step}</div>
                   <h3 className="font-display text-lg font-semibold mt-3">{s.title}</h3>
                   <p className="text-sm text-zinc-500 mt-2 leading-relaxed">{s.text}</p>

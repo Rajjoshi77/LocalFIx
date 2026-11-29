@@ -18,7 +18,7 @@ import ProviderBookings from "./pages/ProviderBookings.jsx";
 
 export default function App() {
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+    <div className="min-h-screen flex flex-col bg-paper text-zinc-800 lg:pl-[104px]">
       <Navbar />
       <main className="flex-1">
         <Routes>
