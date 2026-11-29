@@ -22,12 +22,60 @@ const demoProviders = [
   { name: "Vinod Rabari", email: "vinod@demo.localfix", business: "Vinod Painting Studio", cats: ["Painting"], exp: 7, price: 899, area: "Navrangpura", coords: [72.559, 23.0362], rating: 4.5, count: 25, desc: "Interior and exterior painting, putty, polish and texture finishes." },
 ];
 
-const REVIEW_SEEDS = [
-  { providerEmail: "ramesh@demo.localfix", rating: 5, comment: "Fixed the short circuit within an hour. Very professional and fairly priced." },
-  { providerEmail: "ramesh@demo.localfix", rating: 5, comment: "Installed all fans and lights neatly. Highly recommended." },
-  { providerEmail: "jayesh@demo.localfix", rating: 5, comment: "AC cooling issue solved on first visit. Excellent work." },
-  { providerEmail: "deep@demo.localfix", rating: 4, comment: "Good plumbing work, arrived on time." },
+const CUSTOMER_POOL = [
+  "customer@demo.localfix",
+  "cust2@demo.localfix",
+  "priya@demo.localfix",
 ];
+
+// 3 real reviews per provider (varied ratings + comments)
+const REVIEW_SEEDS = Object.fromEntries(
+  [
+    ["ramesh@demo.localfix", [
+      [5, "Fixed the short circuit within an hour. Very professional and fairly priced."],
+      [5, "Installed all fans and lights neatly. Highly recommended."],
+      [4, "Good work overall, came slightly late but finished the job well."],
+    ]],
+    ["kiran@demo.localfix", [
+      [5, "Solved our inverter issue quickly. Explained everything clearly."],
+      [4, "Prompt service for emergency call-out at night."],
+      [4, "Fair pricing and tidy work."],
+    ]],
+    ["deep@demo.localfix", [
+      [4, "Good plumbing work, arrived on time."],
+      [5, "Fixed a stubborn leakage that two others had missed."],
+      [4, "Professional and polite, cleaned up after the job."],
+    ]],
+    ["alpesh@demo.localfix", [
+      [4, "Affordable and honest. Installed new taps neatly."],
+      [3, "Job done but had to reschedule once."],
+      [4, "Decent work for the price."],
+    ]],
+    ["jayesh@demo.localfix", [
+      [5, "AC cooling issue solved on first visit. Excellent work."],
+      [5, "Very thorough gas refill and servicing. AC feels new."],
+      [4, "Reliable technician, fair price for AC install."],
+    ]],
+    ["nikhil@demo.localfix", [
+      [4, "Did a proper annual maintenance check. Will book again."],
+    ]],
+    ["suresh@demo.localfix", [
+      [5, "Beautiful modular wardrobe repair. True craftsman."],
+      [4, "Fixed door hinges and realigned the cabinet perfectly."],
+      [5, "Fair price, quality woodwork, on time."],
+    ]],
+    ["mahesh@demo.localfix", [
+      [4, "Deep cleaning team was professional and on time."],
+      [5, "Kitchen and bathroom look brand new!"],
+      [4, "Good service, booked again for next month."],
+    ]],
+    ["vinod@demo.localfix", [
+      [5, "Flawless interior painting, zero mess afterwards."],
+      [4, "Nice finish on the exterior walls."],
+      [4, "Suggested great color combinations. Very happy."],
+    ]],
+  ]
+);
 
 const run = async () => {
   await connectDB();
@@ -84,46 +132,62 @@ const run = async () => {
         },
         isVerified: true,
         verificationStatus: "approved",
-        averageRating: d.rating,
-        reviewCount: d.count,
       });
       console.log(`+ provider: ${d.business}`);
     }
   }
 
-  // Real review documents (with completed bookings) so detail pages have feedback
-  for (const r of REVIEW_SEEDS) {
-    const providerUser = await User.findOne({ email: r.providerEmail });
+    // Extra demo customers so reviews come from different people
+  const extraCustomers = [];
+  for (const email of CUSTOMER_POOL.slice(1)) {
+    let c = await User.findOne({ email });
+    if (!c) {
+      c = await User.create({
+        name: email.split("@")[0].replace(/^./, (m) => m.toUpperCase()) + " (Demo)",
+        email,
+        password: DEMO_PASSWORD,
+        role: "customer",
+        address: { area: "Satellite" },
+      });
+      console.log(`+ created demo customer: ${email}`);
+    }
+    extraCustomers.push(c);
+  }
+  const allCustomers = [demoCustomer, ...extraCustomers];
+
+  // Real review documents (with completed bookings) so pages have genuine feedback
+  for (const [providerEmail, reviews] of Object.entries(REVIEW_SEEDS)) {
+    const providerUser = await User.findOne({ email: providerEmail });
     if (!providerUser) continue;
     const provider = await Provider.findOne({ userId: providerUser._id });
     if (!provider) continue;
 
-    const existing = await Review.findOne({
-      providerId: provider._id,
-      comment: r.comment,
-    });
-    if (existing) continue;
+    for (let i = 0; i < reviews.length; i++) {
+      const [rating, comment] = reviews[i];
+      const existing = await Review.findOne({ providerId: provider._id, comment });
+      if (existing) continue;
 
-    const booking = await Booking.create({
-      customerId: demoCustomer._id,
-      providerId: provider._id,
-      categoryId: provider.categories[0],
-      serviceDate: new Date(Date.now() - 7 * 24 * 3600 * 1000),
-      timeSlot: "10:00 AM - 11:00 AM",
-      address: "Navrangpura, Ahmedabad",
-      problemDescription: "Demo booking",
-      estimatedPrice: provider.startingPrice,
-      status: "completed",
-    });
+      const booking = await Booking.create({
+        customerId: allCustomers[i % allCustomers.length]._id,
+        providerId: provider._id,
+        categoryId: provider.categories[0],
+        serviceDate: new Date(Date.now() - (i + 2) * 7 * 24 * 3600 * 1000),
+        timeSlot: "10:00-11:00",
+        address: `${provider.serviceArea}, Ahmedabad`,
+        problemDescription: "Demo service booking",
+        estimatedPrice: provider.startingPrice,
+        status: "completed",
+      });
 
-    await Review.create({
-      customerId: demoCustomer._id,
-      providerId: provider._id,
-      bookingId: booking._id,
-      rating: r.rating,
-      comment: r.comment,
-    });
-    console.log(`+ review for ${provider.businessName}`);
+      await Review.create({
+        customerId: allCustomers[i % allCustomers.length]._id,
+        providerId: provider._id,
+        bookingId: booking._id,
+        rating,
+        comment,
+      });
+      console.log(`+ review for ${provider.businessName}`);
+    }
   }
 
   console.log("Demo seeding complete.");

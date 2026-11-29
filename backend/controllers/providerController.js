@@ -1,5 +1,6 @@
 import Provider from "../models/Provider.js";
 import Category from "../models/Category.js";
+import Review from "../models/Review.js";
 import mongoose from "mongoose";
 import { asyncHandler, ApiError, haversineKm } from "../utils/helpers.js";
 
@@ -11,23 +12,24 @@ export const getMyStats = asyncHandler(async (req, res) => {
   const Booking = mongoose.model("Booking");
   const providerId = provider._id;
 
-  const [totals, byStatus, recent] = await Promise.all([
+  const EARNED = ["completed", "reviewed"]; // reviewed = completed + customer left a review
+  const [totals, byStatus, recent, reviewAgg] = await Promise.all([
     Booking.aggregate([
-      { $match: { providerId, status: { $in: ["completed", "in_progress", "accepted", "pending"] } } },
+      { $match: { providerId } },
       {
         $group: {
           _id: null,
           totalJobs: { $sum: 1 },
-          completedJobs: { $sum: { $cond: [{ $eq: ["$status", "completed"] }, 1, 0] } },
+          earnedJobs: {
+            $sum: { $cond: [{ $in: ["$status", EARNED] }, 1, 0] },
+          },
           revenue: {
-            $sum: {
-              $cond: [{ $eq: ["$status", "completed"] }, "$estimatedPrice", 0],
-            },
+            $sum: { $cond: [{ $in: ["$status", EARNED] }, "$estimatedPrice", 0] },
           },
           potential: {
             $sum: {
               $cond: [
-                { $ne: ["$status", "completed"] },
+                { $in: ["$status", ["pending", "accepted", "in_progress"]] },
                 "$estimatedPrice",
                 0,
               ],
@@ -40,10 +42,20 @@ export const getMyStats = asyncHandler(async (req, res) => {
       { $match: { providerId } },
       { $group: { _id: "$status", count: { $sum: 1 } } },
     ]),
-    Booking.find({ providerId, status: "completed" })
+    Booking.find({ providerId, status: { $in: EARNED } })
       .sort({ updatedAt: -1 })
       .limit(5)
       .populate("customerId", "name"),
+    Review.aggregate([
+      { $match: { providerId } },
+      {
+        $group: {
+          _id: null,
+          count: { $sum: 1 },
+          avg: { $avg: "$rating" },
+        },
+      },
+    ]),
   ]);
 
   const statusCounts = {};
@@ -53,18 +65,20 @@ export const getMyStats = asyncHandler(async (req, res) => {
     success: true,
     stats: {
       totalJobs: totals[0]?.totalJobs || 0,
-      completedJobs: totals[0]?.completedJobs || 0,
+      completedJobs: totals[0]?.earnedJobs || 0,
       pendingJobs: (statusCounts.pending || 0) + (statusCounts.accepted || 0) + (statusCounts.in_progress || 0),
       revenue: totals[0]?.revenue || 0,
       potentialRevenue: totals[0]?.potential || 0,
-      rating: provider.averageRating || 0,
-      reviewCount: provider.reviewCount || 0,
+      // Ratings come straight from real review documents (source of truth)
+      rating: reviewAgg[0]?.avg ? Math.round(reviewAgg[0].avg * 10) / 10 : 0,
+      reviewCount: reviewAgg[0]?.count || 0,
       isVerified: provider.isVerified,
       recentCompleted: recent.map((b) => ({
         _id: b._id,
         customer: b.customerId?.name,
         serviceDate: b.serviceDate,
         amount: b.estimatedPrice,
+        status: b.status,
       })),
     },
   });
