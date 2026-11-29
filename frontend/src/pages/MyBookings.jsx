@@ -4,6 +4,119 @@ import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 import StarRating from "../components/StarRating.jsx";
 
+/* Live elapsed timer for in-progress jobs */
+const useElapsed = (startedAt) => {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!startedAt) return;
+    const t = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, [startedAt]);
+  if (!startedAt) return null;
+  const mins = Math.max(0, Math.round((now - new Date(startedAt)) / 60000));
+  return mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)}h ${mins % 60}m`;
+};
+
+const TimerChip = ({ startedAt }) => {
+  const elapsed = useElapsed(startedAt);
+  if (!elapsed) return null;
+  return (
+    <span className="text-xs px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 mt-1 inline-block">
+      ⏱ {elapsed}
+    </span>
+  );
+};
+
+/* OTP panel the customer shares with the professional */
+const OtpPanel = ({ booking, onRegenerate }) => {
+  const [busy, setBusy] = useState("");
+  const type = booking.status === "accepted" ? "start" : booking.status === "in_progress" ? "end" : null;
+  if (!type) return null;
+  const otp = booking.otp?.[type];
+  const expired = otp?.expiresAt && new Date(otp.expiresAt) < new Date();
+
+  const regen = async () => {
+    setBusy(type);
+    try {
+      await api.post(`/bookings/${booking._id}/otp/regenerate`, { type });
+      onRegenerate();
+    } catch (err) {
+      alert(getErrorMessage(err));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  return (
+    <div className="mt-4 p-4 rounded-xl bg-brand-50 border border-brand-200 flex items-center gap-4 flex-wrap">
+      <div>
+        <p className="text-[11px] font-mono uppercase tracking-widest text-brand-700">
+          {type === "start" ? "Job Start OTP" : "Job End OTP"}
+        </p>
+        <p className="text-sm text-zinc-600 mt-0.5">
+          {type === "start"
+            ? "Share this with your professional only after they arrive"
+            : "Share this only when the work is completed to your satisfaction"}
+        </p>
+      </div>
+      <div className="text-3xl font-mono font-bold tracking-[0.3em] text-brand-700 ml-auto">
+        {expired ? "expired" : otp?.code || "—"}
+      </div>
+      <button
+        onClick={regen}
+        disabled={busy === type}
+        className="text-xs px-3 py-2 rounded-full border border-brand-300 text-brand-700 hover:bg-brand-100 disabled:opacity-50"
+      >
+        {expired || busy === type ? "New OTP" : "Regenerate"}
+      </button>
+    </div>
+  );
+};
+
+/* Evidence strip: selfie, before/after photos, bill */
+const EvidenceStrip = ({ booking }) => {
+  const photos = [
+    ...(booking.photos?.before || []).map((p) => ({ src: p, tag: "Before" })),
+    ...(booking.photos?.after || []).map((p) => ({ src: p, tag: "After" })),
+  ];
+  if (photos.length === 0 && !booking.finalBill) return null;
+  return (
+    <div className="mt-4 flex items-center gap-3 flex-wrap">
+      {booking.identitySelfie && (
+        <div className="flex items-center gap-1.5 text-xs text-zinc-500">
+          <span className="w-7 h-7 rounded-full overflow-hidden border border-green-300">
+            <img src={booking.identitySelfie} alt="identity" className="w-full h-full object-cover" />
+          </span>
+          ID verified
+        </div>
+      )}
+      {photos.map((p, i) => (
+        <div key={i} className="text-xs text-zinc-500 flex items-center gap-1.5">
+          <a href={p.src} target="_blank" rel="noreferrer" className="w-7 h-7 rounded-lg overflow-hidden border border-zinc-200 block">
+            <img src={p.src} alt={p.tag} className="w-full h-full object-cover" />
+          </a>
+          {p.tag}
+        </div>
+      ))}
+      {booking.finalBill && (
+        <span className="text-xs px-2.5 py-1 rounded-full bg-green-50 text-green-700 border border-green-200">
+          Bill ₹{booking.finalBill.amount}
+        </span>
+      )}
+      {booking.arrival?.verified && (
+        <span className="text-xs px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+          ✓ Arrival verified{booking.arrival.distanceKm != null ? ` (${booking.arrival.distanceKm} km)` : ""}
+        </span>
+      )}
+      {booking.timer?.flaggedFast && (
+        <span className="text-xs px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+          ⚠ Duration under review
+        </span>
+      )}
+    </div>
+  );
+};
+
 const STATUS_STYLES = {
   pending: "bg-amber-100 text-amber-700",
   accepted: "bg-blue-100 text-blue-700",
@@ -153,10 +266,19 @@ export default function MyBookings() {
                 )}
               </div>
               <div className="text-right">
-                <div className="text-xs text-zinc-400">Estimated</div>
-                <div className="font-bold text-zinc-900">₹{b.estimatedPrice}</div>
+                <div className="text-xs text-zinc-400">
+                  {b.finalBill ? "Final bill" : "Estimated"}
+                </div>
+                <div className={`font-bold ${b.finalBill ? "text-green-600" : "text-zinc-900"}`}>
+                  ₹{b.finalBill?.amount ?? b.estimatedPrice}
+                </div>
+                {b.status === "in_progress" && <TimerChip startedAt={b.timer?.startedAt} />}
               </div>
             </div>
+
+            {/* OTP sharing + evidence */}
+            <OtpPanel booking={b} onRegenerate={load} />
+            <EvidenceStrip booking={b} />
 
             <div className="mt-4 flex gap-2 justify-end">
               {b.status === "completed" && (
@@ -167,13 +289,18 @@ export default function MyBookings() {
                   ⭐ Rate this service
                 </button>
               )}
+              {b.status === "reviewed" && (
+                <span className="text-sm px-4 py-2 rounded-full bg-green-50 text-green-700">
+                  ✓ Thanks for your feedback
+                </span>
+              )}
               <Link
                 to={`/booking/${b.providerId?._id}`}
                 className="text-sm px-3 py-1.5 rounded-lg border border-zinc-300 hover:bg-zinc-100"
               >
                 Book again
               </Link>
-              {["pending", "accepted"].includes(b.status) && (
+              {b.status === "pending" && (
                 <button
                   onClick={() => cancel(b._id)}
                   className="text-sm px-3 py-1.5 rounded-lg border border-red-300 text-red-600 hover:bg-red-50"

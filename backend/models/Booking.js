@@ -57,6 +57,53 @@ const bookingSchema = new mongoose.Schema(
       },
     ],
     paymentMethod: { type: String, default: "cash_on_service" },
+
+    // ── Arrival & identity verification ──
+    targetLocation: {
+      lat: { type: Number },
+      lng: { type: Number },
+      label: { type: String }, // what the address was geocoded to
+    },
+    arrival: {
+      arrivedAt: { type: Date },
+      coords: {
+        lat: { type: Number },
+        lng: { type: Number },
+      },
+      distanceKm: { type: Number }, // provider GPS → customer address
+      verified: { type: Boolean, default: false },
+    },
+    identitySelfie: { type: String }, // uploaded photo path
+
+    // ── Start / End OTP ──
+    otp: {
+      start: {
+        code: { type: String },
+        expiresAt: { type: Date },
+      },
+      end: {
+        code: { type: String },
+        expiresAt: { type: Date },
+      },
+    },
+
+    // ── Job progress ──
+    timer: {
+      startedAt: { type: Date },
+      completedAt: { type: Date },
+      durationMinutes: { type: Number },
+      flaggedFast: { type: Boolean, default: false },
+    },
+    photos: {
+      before: [{ type: String }],
+      after: [{ type: String }],
+    },
+
+    // ── Final invoice ──
+    finalBill: {
+      amount: { type: Number },
+      generatedAt: { type: Date },
+    },
   },
   {
     timestamps: true,

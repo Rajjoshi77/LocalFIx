@@ -11,7 +11,7 @@ const notificationSchema = new mongoose.Schema(
     bookingId: { type: mongoose.Schema.Types.ObjectId, ref: "Booking" },
     type: {
       type: String,
-      enum: ["booking_created", "booking_accepted", "booking_rejected", "booking_status", "review", "general"],
+      enum: ["booking_created", "booking_accepted", "booking_rejected", "booking_status", "review", "audit", "general"],
       default: "general",
     },
     title: { type: String, required: true, maxlength: 100 },

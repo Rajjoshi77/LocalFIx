@@ -2,6 +2,226 @@ import { useEffect, useState } from "react";
 import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 import { StatusBadge } from "./MyBookings.jsx";
+import { getPosition } from "../utils/locations.js";
+
+/* ── Arrival → Selfie → Start OTP → Photos → End OTP workflow ── */
+const JobWorkflow = ({ booking, reload }) => {
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState({ type: "", text: "" });
+  const [otp, setOtp] = useState("");
+  const [finalAmount, setFinalAmount] = useState(booking.estimatedPrice);
+  const [geoBusy, setGeoBusy] = useState(false);
+
+  const say = (type, text) => setMsg({ type, text });
+
+  const post = async (path, data, tag) => {
+    setBusy(tag);
+    say("", "");
+    try {
+      const { data: res } = await api.post(`/bookings/${booking._id}${path}`, data);
+      say("ok", res.message || "Done");
+      reload();
+    } catch (err) {
+      say("err", getErrorMessage(err));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const confirmArrival = async () => {
+    setGeoBusy(true);
+    say("", "");
+    try {
+      const pos = await getPosition({ timeout: 12000 });
+      await post(
+        "/verify-arrival",
+        { lat: pos.coords.latitude, lng: pos.coords.longitude },
+        "arrival"
+      );
+    } catch (err) {
+      say(
+        "err",
+        err.code === 1
+          ? "Location permission denied — enable it to verify arrival"
+          : "Could not get your GPS location"
+      );
+    } finally {
+      setGeoBusy(false);
+    }
+  };
+
+  const uploadFile = (path, file, tag) => {
+    const fd = new FormData();
+    fd.append("photo", file);
+    post(path, fd, tag);
+  };
+
+  const uploadPhotos = (files, type) => {
+    const fd = new FormData();
+    fd.append("type", type);
+    [...files].slice(0, 4).forEach((f) => fd.append("photos", f));
+    post("/photos", fd, `photos-${type}`);
+  };
+
+  if (booking.status === "accepted") {
+    const arrived = !!booking.arrival?.arrivedAt;
+    const selfie = !!booking.identitySelfie;
+    return (
+      <div className="mt-4 p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-3">
+        <p className="text-[11px] font-mono uppercase tracking-widest text-zinc-500">
+          Pre-start verification — 3 steps
+        </p>
+        {msg.text && (
+          <p className={`text-sm ${msg.type === "ok" ? "text-green-700" : "text-red-600"}`}>{msg.text}</p>
+        )}
+        <ol className="space-y-2 text-sm">
+          <li className="flex items-center gap-2 flex-wrap">
+            <StepDot done={arrived} n="1" />
+            <span className={arrived ? "text-zinc-400 line-through" : "text-zinc-700"}>
+              Confirm GPS arrival at {booking.address.length > 40 ? booking.address.slice(0, 40) + "…" : booking.address}
+            </span>
+            {!arrived && (
+              <button
+                onClick={confirmArrival}
+                disabled={geoBusy}
+                className="ml-auto text-xs px-3.5 py-2 rounded-full bg-brand-600 hover:bg-brand-500 text-white disabled:opacity-60"
+              >
+                {geoBusy ? "Locating…" : "📍 Confirm arrival"}
+              </button>
+            )}
+            {arrived && booking.arrival.verified && (
+              <span className="text-xs text-green-700">✓ verified{booking.arrival.distanceKm != null ? ` · ${booking.arrival.distanceKm} km` : ""}</span>
+            )}
+            {arrived && !booking.arrival.verified && (
+              <span className="text-xs text-amber-700">⚠ outside verified area</span>
+            )}
+          </li>
+          <li className="flex items-center gap-2 flex-wrap">
+            <StepDot done={selfie} n="2" />
+            <span className={selfie ? "text-zinc-400 line-through" : "text-zinc-700"}>
+              Live identity selfie (in uniform)
+            </span>
+            {!selfie && arrived && (
+              <label className="ml-auto text-xs px-3.5 py-2 rounded-full bg-brand-600 hover:bg-brand-500 text-white cursor-pointer">
+                📸 Take selfie
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="user"
+                  className="hidden"
+                  onChange={(e) => e.target.files[0] && uploadFile("/selfie", e.target.files[0], "selfie")}
+                />
+              </label>
+            )}
+            {selfie && <img src={booking.identitySelfie} alt="selfie" className="w-8 h-8 rounded-full object-cover border border-green-300" />}
+          </li>
+          <li className="flex items-center gap-2 flex-wrap">
+            <StepDot done={false} n="3" />
+            <span className="text-zinc-700">Enter the customer's 6-digit Start OTP</span>
+          </li>
+        </ol>
+        {arrived && selfie && (
+          <div className="flex gap-2 pt-1">
+            <input
+              value={otp}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder="000000"
+              inputMode="numeric"
+              className="w-36 px-3 py-2.5 rounded-xl border border-zinc-300 font-mono text-lg tracking-widest text-center focus:outline-none focus:border-brand-500"
+            />
+            <button
+              onClick={() => post("/start", { code: otp }, "start")}
+              disabled={busy === "start" || otp.length !== 6}
+              className="px-5 py-2.5 rounded-full bg-green-600 hover:bg-green-700 text-white text-sm font-medium disabled:opacity-60"
+            >
+              {busy === "start" ? "Starting…" : "▶ Start job"}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (booking.status === "in_progress") {
+    const before = booking.photos?.before?.length || 0;
+    const after = booking.photos?.after?.length || 0;
+    return (
+      <div className="mt-4 p-4 rounded-xl bg-purple-50/50 border border-purple-200/60 space-y-3">
+        {msg.text && (
+          <p className={`text-sm ${msg.type === "ok" ? "text-green-700" : "text-red-600"}`}>{msg.text}</p>
+        )}
+        <div className="flex items-center gap-4 flex-wrap text-sm">
+          <span className="text-zinc-700">
+            📷 Before: <b>{before}</b>
+          </span>
+          <span className="text-zinc-700">
+            📷 After: <b>{after}</b>
+          </span>
+          <label className="text-xs px-3 py-2 rounded-full border border-zinc-300 bg-white hover:bg-zinc-50 cursor-pointer">
+            + Before photos
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => e.target.files.length && uploadPhotos(e.target.files, "before")}
+            />
+          </label>
+          <label className="text-xs px-3 py-2 rounded-full border border-zinc-300 bg-white hover:bg-zinc-50 cursor-pointer">
+            + After photos
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => e.target.files.length && uploadPhotos(e.target.files, "after")}
+            />
+          </label>
+          {busy.startsWith("photos") && <span className="text-xs text-zinc-500">Uploading…</span>}
+        </div>
+        <div className="flex gap-2 flex-wrap items-center">
+          <span className="text-sm text-zinc-700">Final bill (₹)</span>
+          <input
+            type="number"
+            min="0"
+            value={finalAmount}
+            onChange={(e) => setFinalAmount(e.target.value)}
+            className="w-28 px-3 py-2 rounded-xl border border-zinc-300 text-sm focus:outline-none focus:border-brand-500"
+          />
+          <input
+            value={otp}
+            onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            placeholder="End OTP"
+            inputMode="numeric"
+            className="w-32 px-3 py-2 rounded-xl border border-zinc-300 font-mono text-lg tracking-widest text-center focus:outline-none focus:border-brand-500"
+          />
+          <button
+            onClick={() => post("/end", { code: otp, finalAmount: Number(finalAmount) }, "end")}
+            disabled={busy === "end" || otp.length !== 6}
+            className="px-5 py-2.5 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-sm font-medium disabled:opacity-60"
+          >
+            {busy === "end" ? "Closing…" : "✓ Close job"}
+          </button>
+          {after === 0 && (
+            <span className="text-xs text-amber-700">⚠ An after photo is required to close</span>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+};
+
+const StepDot = ({ done, n }) => (
+  <span
+    className={`w-6 h-6 rounded-full grid place-items-center text-xs font-bold shrink-0 ${
+      done ? "bg-green-600 text-white" : "bg-white border border-zinc-300 text-zinc-500"
+    }`}
+  >
+    {done ? "✓" : n}
+  </span>
+);
 
 const EARNED = ["completed", "reviewed"];
 const FILTERS = [
@@ -185,30 +405,20 @@ export default function ProviderBookings() {
                   </button>
                 </>
               )}
-              {b.status === "accepted" && (
-                <button
-                  disabled={busyId === b._id}
-                  onClick={() => setStatus(b._id, "in_progress")}
-                  className="text-sm px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white disabled:opacity-50"
-                >
-                  Start work
-                </button>
-              )}
-              {b.status === "in_progress" && (
-                <button
-                  disabled={busyId === b._id}
-                  onClick={() => setStatus(b._id, "completed")}
-                  className="text-sm px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 text-white disabled:opacity-50"
-                >
-                  Mark completed
-                </button>
-              )}
               {EARNED.includes(b.status) && (
                 <span className="text-sm px-4 py-2 rounded-full bg-green-50 text-green-700">
                   ✓ Job done
                 </span>
               )}
+              {b.timer?.flaggedFast && (
+                <span className="text-sm px-4 py-2 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                  ⚠ Flagged: {b.timer.durationMinutes} min
+                </span>
+              )}
             </div>
+
+            {/* Verification workflow (arrival / selfie / OTP / photos) */}
+            <JobWorkflow booking={b} reload={load} />
           </div>
         ))}
       </div>

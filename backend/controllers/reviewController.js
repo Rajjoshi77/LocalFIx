@@ -1,6 +1,8 @@
 import Review from "../models/Review.js";
 import Booking from "../models/Booking.js";
 import Provider from "../models/Provider.js";
+import Notification from "../models/Notification.js";
+import mongoose from "mongoose";
 import { asyncHandler, ApiError } from "../utils/helpers.js";
 
 // GET /api/reviews/provider/:providerId - public reviews for a provider
@@ -67,5 +69,25 @@ export const createReview = asyncHandler(async (req, res) => {
   }
 
   await review.populate("customerId", "name");
+
+  // Quality gate: alert admins on low ratings or incomplete-work complaints
+  const complaint = /incomplete|not done|dirty|bad behaviour|rude|scam|fake/i.test(comment || "");
+  if (Number(rating) <= 2 || complaint) {
+    const admins = await mongoose.model("User").find({ role: "admin" }).select("_id");
+    await Promise.all(
+      admins.map((a) =>
+        Notification.create({
+          userId: a._id,
+          bookingId: booking._id,
+          type: "audit",
+          title: "Quality alert",
+          message: `${req.user.name} rated ${rating}★${
+            complaint ? " with a complaint" : ""
+          } — review for possible re-service or penalty.`,
+        })
+      )
+    );
+  }
+
   res.status(201).json({ success: true, review });
 });

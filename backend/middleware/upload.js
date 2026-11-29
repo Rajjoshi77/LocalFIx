@@ -27,3 +27,19 @@ export const uploadPhoto = multer({
   fileFilter,
   limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
 });
+
+// Job evidence photos (selfies, before/after) in uploads/bookings/
+const jobDir = path.join(process.cwd(), "uploads", "bookings");
+fs.mkdirSync(jobDir, { recursive: true });
+
+export const uploadJobPhoto = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, jobDir),
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname).toLowerCase().slice(0, 8);
+      cb(null, `job-${req.user._id}-${Date.now()}-${Math.round(Math.random() * 1e6)}${ext}`);
+    },
+  }),
+  fileFilter,
+  limits: { fileSize: 5 * 1024 * 1024 },
+});
