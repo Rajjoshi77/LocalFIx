@@ -3,17 +3,29 @@ import Provider from "../models/Provider.js";
 import Notification from "../models/Notification.js";
 import Category from "../models/Category.js";
 import Booking from "../models/Booking.js";
+import Payment from "../models/Payment.js";
 import { asyncHandler, ApiError } from "../utils/helpers.js";
 
 // GET /api/admin/dashboard - platform statistics & analytics
 export const getDashboard = asyncHandler(async (req, res) => {
-  const [totalCustomers, totalProviders, pendingVerifications, totalBookings, bookings] =
+  const [totalCustomers, totalProviders, pendingVerifications, totalBookings, bookings, paymentAgg] =
     await Promise.all([
       User.countDocuments({ role: "customer" }),
       User.countDocuments({ role: "provider" }),
       Provider.countDocuments({ verificationStatus: "pending" }),
       Booking.countDocuments(),
       Booking.find().populate("categoryId", "name").select("status estimatedPrice categoryId"),
+      Payment.aggregate([
+        { $match: { status: "paid" } },
+        {
+          $group: {
+            _id: null,
+            collected: { $sum: "$amount" },
+            commission: { $sum: "$commissionAmount" },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
     ]);
 
   // Bookings by status
@@ -63,6 +75,11 @@ export const getDashboard = asyncHandler(async (req, res) => {
     bookingsByStatus,
     topCategories,
     recentBookings,
+    payments: {
+      collected: paymentAgg[0]?.collected || 0,
+      commission: paymentAgg[0]?.commission || 0,
+      paidCount: paymentAgg[0]?.count || 0,
+    },
   });
 });
 

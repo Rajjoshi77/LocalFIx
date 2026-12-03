@@ -1,0 +1,349 @@
+import crypto from "crypto";
+import Razorpay from "razorpay";
+import mongoose from "mongoose";
+import Booking from "../models/Booking.js";
+import Payment from "../models/Payment.js";
+import Notification from "../models/Notification.js";
+import Provider from "../models/Provider.js";
+import { asyncHandler, ApiError } from "../utils/helpers.js";
+import { sendEmail, templates } from "../utils/mailer.js";
+
+// Razorpay amounts are in paise
+const toPaise = (rupees) => Math.round(Number(rupees) * 100);
+
+const commissionPercent = () =>
+  Math.min(30, Math.max(0, Number(process.env.PLATFORM_COMMISSION_PERCENT ?? 15)));
+
+const split = (amount) => {
+  const pct = commissionPercent();
+  const commissionAmount = Math.round(amount * pct) / 100;
+  return {
+    commissionPercent: pct,
+    commissionAmount,
+    providerAmount: Math.round((amount - commissionAmount) * 100) / 100,
+  };
+};
+
+const splitParts = process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET;
+export const isLiveMode = () => Boolean(splitParts);
+
+let razorpayClient = null;
+const client = () => {
+  if (!razorpayClient) {
+    razorpayClient = new Razorpay({
+      key_id: process.env.RAZORPAY_KEY_ID,
+      key_secret: process.env.RAZORPAY_KEY_SECRET,
+    });
+  }
+  return razorpayClient;
+};
+
+const loadBookingForCustomer = async (req) => {
+  const booking = await Booking.findById(req.params.bookingId || req.body?.bookingId)
+    .populate("customerId", "email name")
+    .populate({ path: "providerId", select: "businessName userId" })
+    .populate("categoryId", "name");
+  if (!booking) throw new ApiError(404, "Booking not found");
+  if (String(booking.customerId._id) !== String(req.user._id)) {
+    throw new ApiError(403, "Only the customer can manage this payment");
+  }
+  if (!["completed", "reviewed"].includes(booking.status)) {
+    throw new ApiError(400, "Payment opens only after the job is completed");
+  }
+  return booking;
+};
+
+// POST /api/payments/create-order/:bookingId
+export const createOrder = asyncHandler(async (req, res) => {
+  const booking = await loadBookingForCustomer(req);
+
+  const existing = await Payment.findOne({ bookingId: booking._id });
+  if (existing?.status === "paid") {
+    throw new ApiError(409, "This booking is already paid");
+  }
+
+  const amount = booking.finalBill?.amount || booking.estimatedPrice;
+  const share = split(amount);
+
+  if (!isLiveMode()) {
+    // Sandbox mode: no keys configured — frontend will call /mock-pay
+    return res.json({
+      success: true,
+      mode: "sandbox",
+      paymentId: existing?._id || null,
+      amount,
+      commissionPercent: share.commissionPercent,
+      message: "Sandbox mode — payment will be simulated",
+    });
+  }
+
+  const order = await client().orders.create({
+    amount: toPaise(amount),
+    currency: "INR",
+    receipt: `bk_${booking._id.toString().slice(-12)}`,
+    notes: { bookingId: booking._id.toString() },
+  });
+
+  const payment = await Payment.findOneAndUpdate(
+    { bookingId: booking._id },
+    {
+      bookingId: booking._id,
+      customerId: booking.customerId._id,
+      providerId: booking.providerId._id,
+      amount,
+      ...share,
+      method: "razorpay",
+      status: "created",
+      razorpayOrderId: order.id,
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+
+  res.json({
+    success: true,
+    mode: "live",
+    orderId: order.id,
+    amount: toPaise(amount),
+    currency: "INR",
+    keyId: process.env.RAZORPAY_KEY_ID,
+    paymentId: payment._id,
+    booking: {
+      _id: booking._id,
+      providerName: booking.providerId.businessName,
+      serviceName: booking.categoryId?.name,
+    },
+    customer: { name: req.user.name, email: req.user.email },
+  });
+});
+
+// POST /api/payments/verify — Razorpay Checkout success callback
+export const verifyPayment = asyncHandler(async (req, res) => {
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    throw new ApiError(400, "Missing Razorpay verification fields");
+  }
+
+  const expected = crypto
+    .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+    .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+    .digest("hex");
+
+  if (expected !== razorpay_signature) {
+    await Payment.findOneAndUpdate(
+      { razorpayOrderId: razorpay_order_id },
+      { status: "failed" }
+    );
+    throw new ApiError(400, "Payment signature verification failed");
+  }
+
+  const payment = await Payment.findOne({ razorpayOrderId: razorpay_order_id });
+  if (!payment) throw new ApiError(404, "Payment order not found");
+
+  const booking = await Booking.findById(payment.bookingId);
+  if (String(booking.customerId) !== String(req.user._id)) {
+    throw new ApiError(403, "Only the customer can verify this payment");
+  }
+  if (payment.status === "paid") {
+    return res.json({ success: true, alreadyPaid: true, payment });
+  }
+
+  payment.status = "paid";
+  payment.razorpayPaymentId = razorpay_payment_id;
+  payment.razorpaySignature = razorpay_signature;
+  payment.paidAt = new Date();
+  await payment.save();
+
+  await finalizeSuccess(payment, booking);
+  res.json({ success: true, payment, message: "Payment successful ✓" });
+});
+
+// POST /api/payments/mock-pay/:bookingId — sandbox only
+export const mockPay = asyncHandler(async (req, res) => {
+  if (isLiveMode()) {
+    throw new ApiError(400, "Sandbox payments are disabled while Razorpay keys are configured");
+  }
+  const booking = await loadBookingForCustomer(req);
+
+  let payment = await Payment.findOne({ bookingId: booking._id });
+  if (payment?.status === "paid") {
+    return res.json({ success: true, alreadyPaid: true, payment });
+  }
+
+  const amount = booking.finalBill?.amount || booking.estimatedPrice;
+  const share = split(amount);
+  if (!payment) {
+    payment = await Payment.create({
+      bookingId: booking._id,
+      customerId: booking.customerId._id,
+      providerId: booking.providerId._id,
+      amount,
+      ...share,
+      method: "mock",
+    });
+  }
+  payment.status = "paid";
+  payment.razorpayPaymentId = `mock_${Date.now()}`;
+  payment.paidAt = new Date();
+  await payment.save();
+
+  await finalizeSuccess(payment, booking);
+  res.json({ success: true, payment, message: "Sandbox payment recorded ✓" });
+});
+
+// Shared post-payment side effects
+const finalizeSuccess = async (payment, booking) => {
+  booking.paymentStatus = "online";
+  await booking.save();
+
+  const provider = await Provider.findById(payment.providerId).select("userId businessName");
+  if (provider) {
+    await Notification.create({
+      userId: provider.userId,
+      bookingId: booking._id,
+      type: "booking_status",
+      title: "Payment received",
+      message: `₹${payment.providerAmount} credited for your job (after ${payment.commissionPercent}% platform fee).`,
+      link: "/provider/bookings",
+    });
+  }
+
+  // Receipt to the customer's real inbox
+  const customer = await mongoose.model("User").findById(booking.customerId).select("email name");
+  if (customer && !payment.receiptSent) {
+    await sendEmail({
+      to: customer.email,
+      subject: `Payment receipt — ₹${payment.amount} to ${provider?.businessName}`,
+      html: `
+        <div style="font-family:Segoe UI,Roboto,sans-serif;background:#fafaf8;padding:24px">
+          <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e4e4e7;border-radius:16px;padding:28px">
+            <h2 style="margin:0 0 4px;color:#18181b">Payment receipt</h2>
+            <p style="color:#71717a;font-size:13px;margin:0 0 16px">Payment ID: ${payment.razorpayPaymentId}</p>
+            <table style="width:100%;font-size:14px;color:#3f3f46">
+              <tr><td style="padding:6px 0">Service</td><td align="right"><b>${booking.categoryId?.name || "Service"}</b></td></tr>
+              <tr><td style="padding:6px 0">Professional</td><td align="right">${provider?.businessName}</td></tr>
+              <tr><td style="padding:6px 0">Date</td><td align="right">${new Date(payment.paidAt).toLocaleDateString()}</td></tr>
+              <tr style="border-top:1px solid #f4f4f5"><td style="padding:10px 0 2px">Total paid</td>
+              <td align="right" style="padding:10px 0 2px;font-size:22px;font-weight:700;color:#16a34a">₹${payment.amount}</td></tr>
+            </table>
+            <p style="color:#a1a1aa;font-size:12px;margin-top:16px">Paid via LocalFix. Thank you!</p>
+          </div>
+        </div>`,
+      text: `Payment receipt: ₹${payment.amount} paid to ${provider?.businessName}. Payment ID: ${payment.razorpayPaymentId}`,
+    });
+    payment.receiptSent = true;
+    await payment.save();
+  }
+};
+
+// POST /api/payments/cash/:bookingId — customer settles in cash with the provider
+export const payCash = asyncHandler(async (req, res) => {
+  const booking = await loadBookingForCustomer(req);
+  const existing = await Payment.findOne({ bookingId: booking._id });
+  if (existing?.status === "paid") {
+    throw new ApiError(409, "This booking is already paid online");
+  }
+
+  const amount = booking.finalBill?.amount || booking.estimatedPrice;
+  const share = split(amount);
+  const payment = await Payment.findOneAndUpdate(
+    { bookingId: booking._id },
+    {
+      bookingId: booking._id,
+      customerId: booking.customerId._id,
+      providerId: booking.providerId._id,
+      amount,
+      ...share,
+      method: "cash",
+      status: "paid",
+      paidAt: new Date(),
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+
+  booking.paymentStatus = "cash";
+  await booking.save();
+
+  const provider = await Provider.findById(booking.providerId).select("userId");
+  if (provider) {
+    await Notification.create({
+      userId: provider.userId,
+      bookingId: booking._id,
+      type: "booking_status",
+      title: "Cash payment recorded",
+      message: `Customer marked ₹${amount} as paid in cash. Your share: ₹${share.providerAmount}.`,
+      link: "/provider/bookings",
+    });
+  }
+
+  res.json({ success: true, payment, message: "Cash payment recorded ✓" });
+});
+
+// GET /api/payments/booking/:bookingId — payment status for one booking
+export const getBookingPayment = asyncHandler(async (req, res) => {
+  const booking = await Booking.findById(req.params.bookingId);
+  if (!booking) throw new ApiError(404, "Booking not found");
+  const isOwner = String(booking.customerId) === String(req.user._id);
+  let isProviderOwner = false;
+  if (req.user.role === "provider") {
+    const provider = await Provider.findOne({ userId: req.user._id }).select("_id");
+    isProviderOwner = provider && String(booking.providerId) === String(provider._id);
+  }
+  if (!isOwner && !isProviderOwner && req.user.role !== "admin") {
+    throw new ApiError(403, "Not your booking");
+  }
+
+  const payment = await Payment.findOne({ bookingId: booking._id });
+  res.json({
+    success: true,
+    payment: payment || null,
+    liveMode: isLiveMode(),
+    booking: { _id: booking._id, status: booking.status, amount: booking.finalBill?.amount || booking.estimatedPrice },
+  });
+});
+
+// GET /api/payments/my — customer's payment history
+export const getMyPayments = asyncHandler(async (req, res) => {
+  const payments = await Payment.find({ customerId: req.user._id })
+    .sort({ createdAt: -1 })
+    .populate("bookingId", "serviceDate timeSlot address")
+    .populate({ path: "providerId", select: "businessName" });
+  res.json({ success: true, payments, liveMode: isLiveMode() });
+});
+
+// GET /api/payments/provider — provider's earnings breakdown
+export const getProviderPayments = asyncHandler(async (req, res) => {
+  const provider = await Provider.findOne({ userId: req.user._id });
+  if (!provider) throw new ApiError(404, "Provider profile not found");
+
+  const [agg, payments] = await Promise.all([
+    Payment.aggregate([
+      { $match: { providerId: provider._id, status: "paid" } },
+      {
+        $group: {
+          _id: null,
+          gross: { $sum: "$amount" },
+          commission: { $sum: "$commissionAmount" },
+          net: { $sum: "$providerAmount" },
+          online: {
+            $sum: { $cond: [{ $eq: ["$method", "razorpay"] }, "$amount", 0] },
+          },
+          cash: {
+            $sum: { $cond: [{ $eq: ["$method", "cash"] }, "$amount", 0] },
+          },
+          count: { $sum: 1 },
+        },
+      },
+    ]),
+    Payment.find({ providerId: provider._id, status: "paid" })
+      .sort({ paidAt: -1 })
+      .limit(20)
+      .populate("bookingId", "serviceDate timeSlot")
+      .populate("customerId", "name"),
+  ]);
+
+  res.json({
+    success: true,
+    summary: agg[0] || { gross: 0, commission: 0, net: 0, online: 0, cash: 0, count: 0 },
+    payments,
+  });
+});

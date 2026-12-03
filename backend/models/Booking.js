@@ -57,6 +57,12 @@ const bookingSchema = new mongoose.Schema(
       },
     ],
     paymentMethod: { type: String, default: "cash_on_service" },
+    paymentStatus: {
+      type: String,
+      enum: ["unpaid", "online", "cash"],
+      default: "unpaid",
+      index: true,
+    },
 
     // ── Arrival & identity verification ──
     targetLocation: {

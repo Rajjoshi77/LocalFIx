@@ -4,6 +4,129 @@ import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 import StarRating from "../components/StarRating.jsx";
 
+/* ── Razorpay payment modal ── */
+const loadRazorpayScript = () =>
+  new Promise((resolve) => {
+    if (window.Razorpay) return resolve(true);
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.body.appendChild(s);
+  });
+
+const PaymentModal = ({ booking, onClose, onPaid }) => {
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState({ type: "", text: "" });
+  const amount = booking.finalBill?.amount ?? booking.estimatedPrice;
+
+  const payOnline = async () => {
+    setBusy("online");
+    setMsg({ type: "", text: "" });
+    try {
+      const { data: order } = await api.post(`/payments/create-order/${booking._id}`);
+
+      if (order.mode === "sandbox") {
+        // No Razorpay keys configured — simulate the payment
+        const { data } = await api.post(`/payments/mock-pay/${booking._id}`);
+        setMsg({ type: "ok", text: data.message });
+        setTimeout(onPaid, 900);
+        return;
+      }
+
+      const loaded = await loadRazorpayScript();
+      if (!loaded) throw new Error("Could not load Razorpay checkout");
+
+      const rzp = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: "LocalFix",
+        description: `Payment to ${order.booking.providerName}`,
+        order_id: order.orderId,
+        prefill: { name: order.customer.name, email: order.customer.email },
+        theme: { color: "#2563eb" },
+        handler: async (response) => {
+          try {
+            await api.post("/payments/verify", response);
+            setMsg({ type: "ok", text: "Payment successful ✓" });
+            setTimeout(onPaid, 900);
+          } catch (err) {
+            setMsg({ type: "err", text: getErrorMessage(err) });
+          }
+        },
+        modal: { ondismiss: () => setMsg({ type: "err", text: "Payment cancelled" }) },
+      });
+      rzp.open();
+    } catch (err) {
+      setMsg({ type: "err", text: getErrorMessage(err) });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const payCash = async () => {
+    setBusy("cash");
+    try {
+      const { data } = await api.post(`/payments/cash/${booking._id}`);
+      setMsg({ type: "ok", text: data.message });
+      setTimeout(onPaid, 900);
+    } catch (err) {
+      setMsg({ type: "err", text: getErrorMessage(err) });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-zinc-950/50 flex items-center justify-center p-4" onClick={onClose}>
+      <div
+        className="bg-white rounded-2xl border border-zinc-200 p-6 w-full max-w-sm shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-mono uppercase tracking-widest text-brand-600">Payment</p>
+            <h3 className="font-display font-medium text-xl text-zinc-900 mt-1">₹{amount.toLocaleString("en-IN")}</h3>
+            <p className="text-sm text-zinc-500 mt-0.5">{booking.providerId?.businessName}</p>
+          </div>
+          <button onClick={onClose} className="w-8 h-8 rounded-full hover:bg-zinc-100 text-zinc-500 grid place-items-center">
+            ✕
+          </button>
+        </div>
+
+        {msg.text && (
+          <p className={`mt-3 text-sm p-3 rounded-xl ${
+            msg.type === "ok"
+              ? "bg-green-50 text-green-700 border border-green-200"
+              : "bg-red-50 text-red-700 border border-red-200"
+          }`}>
+            {msg.text}
+          </p>
+        )}
+
+        <button
+          onClick={payOnline}
+          disabled={!!busy}
+          className="mt-4 w-full py-3 rounded-full bg-brand-600 hover:bg-brand-500 text-white font-medium disabled:opacity-60 active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
+        >
+          {busy === "online" ? "Processing…" : "💳 Pay online (UPI / Card)"}
+        </button>
+        <button
+          onClick={payCash}
+          disabled={!!busy}
+          className="mt-2 w-full py-3 rounded-full border border-zinc-300 text-zinc-700 font-medium hover:bg-zinc-50 disabled:opacity-60"
+        >
+          {busy === "cash" ? "Recording…" : "💵 I paid cash to the professional"}
+        </button>
+        <p className="text-[11px] text-zinc-400 text-center mt-3">
+          15% platform fee is included in the final bill
+        </p>
+      </div>
+    </div>
+  );
+};
+
 /* Live elapsed timer for in-progress jobs */
 const useElapsed = (startedAt) => {
   const [now, setNow] = useState(Date.now());
@@ -152,6 +275,7 @@ export default function MyBookings() {
   const [reviewFor, setReviewFor] = useState(null); // booking id
   const [reviewForm, setReviewForm] = useState({ rating: 0, comment: "" });
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [payFor, setPayFor] = useState(null);
 
   const load = () =>
     api
@@ -239,6 +363,17 @@ export default function MyBookings() {
         </div>
       )}
 
+      {payFor && (
+        <PaymentModal
+          booking={payFor}
+          onClose={() => setPayFor(null)}
+          onPaid={() => {
+            setPayFor(null);
+            load();
+          }}
+        />
+      )}
+
       <div className="mt-6 space-y-3">
         {bookings?.map((b) => (
           <div key={b._id} className="bg-white rounded-xl border border-zinc-200 p-5">
@@ -267,9 +402,9 @@ export default function MyBookings() {
               </div>
               <div className="text-right">
                 <div className="text-xs text-zinc-400">
-                  {b.finalBill ? "Final bill" : "Estimated"}
+                  {b.paymentStatus === "online" ? "Paid online" : b.paymentStatus === "cash" ? "Paid cash" : b.finalBill ? "Final bill" : "Estimated"}
                 </div>
-                <div className={`font-bold ${b.finalBill ? "text-green-600" : "text-zinc-900"}`}>
+                <div className={`font-bold ${b.paymentStatus !== "unpaid" && b.finalBill ? "text-green-600" : "text-zinc-900"}`}>
                   ₹{b.finalBill?.amount ?? b.estimatedPrice}
                 </div>
                 {b.status === "in_progress" && <TimerChip startedAt={b.timer?.startedAt} />}
@@ -281,6 +416,14 @@ export default function MyBookings() {
             <EvidenceStrip booking={b} />
 
             <div className="mt-4 flex gap-2 justify-end">
+              {["completed", "reviewed"].includes(b.status) && b.paymentStatus === "unpaid" && (
+                <button
+                  onClick={() => setPayFor(b)}
+                  className="text-sm px-4 py-2 rounded-full bg-green-600 hover:bg-green-700 text-white font-medium"
+                >
+                  💳 Pay ₹{(b.finalBill?.amount ?? b.estimatedPrice).toLocaleString("en-IN")}
+                </button>
+              )}
               {b.status === "completed" && (
                 <button
                   onClick={() => openReview(b)}

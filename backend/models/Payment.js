@@ -1,0 +1,57 @@
+import mongoose from "mongoose";
+
+const paymentSchema = new mongoose.Schema(
+  {
+    bookingId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Booking",
+      required: true,
+      unique: true, // one payment per booking
+      index: true,
+    },
+    customerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
+    providerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Provider",
+      required: true,
+      index: true,
+    },
+    // Amounts in rupees
+    amount: { type: Number, required: true, min: 1 },
+    commissionAmount: { type: Number, required: true, min: 0 }, // platform keeps
+    providerAmount: { type: Number, required: true, min: 0 }, // partner earns
+    commissionPercent: { type: Number, required: true },
+
+    method: {
+      type: String,
+      enum: ["razorpay", "cash", "mock"],
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: ["created", "paid", "failed", "refunded"],
+      default: "created",
+      index: true,
+    },
+
+    // Razorpay identifiers (null for cash/mock)
+    razorpayOrderId: { type: String, index: true },
+    razorpayPaymentId: { type: String },
+    razorpaySignature: { type: String },
+
+    paidAt: { type: Date },
+    receiptSent: { type: Boolean, default: false },
+  },
+  { timestamps: true }
+);
+
+paymentSchema.index({ customerId: 1, createdAt: -1 });
+paymentSchema.index({ providerId: 1, createdAt: -1 });
+
+const Payment = mongoose.model("Payment", paymentSchema);
+export default Payment;
