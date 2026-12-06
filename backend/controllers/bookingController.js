@@ -670,3 +670,62 @@ export const cancelBooking = asyncHandler(async (req, res) => {
 
   res.json({ success: true, booking });
 });
+
+// POST /api/bookings/:id/rebook — customer re-books the same provider (UrbanCo-style)
+export const rebook = asyncHandler(async (req, res) => {
+  const booking = await Booking.findById(req.params.id);
+  if (!booking) throw new ApiError(404, "Booking not found");
+  if (String(booking.customerId) !== String(req.user._id)) {
+    throw new ApiError(403, "You can only re-book your own bookings");
+  }
+  if (["pending", "accepted", "in_progress"].includes(booking.status)) {
+    throw new ApiError(400, "This booking is still active");
+  }
+
+  const provider = await Provider.findById(booking.providerId);
+  if (!provider) throw new ApiError(404, "This professional is no longer available");
+
+  // Respect availability: pick the next free slot for tomorrow
+  const day = parseDay(new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10));
+  const booked = await getBookedLabels(provider._id, day);
+  const allowed = buildSlots(provider, day, booked).filter((s) => s.available);
+  if (allowed.length === 0) {
+    throw new ApiError(409, "No slots available tomorrow — please book manually for another date");
+  }
+
+  const bookingData = {
+    customerId: req.user._id,
+    providerId: provider._id,
+    categoryId: booking.categoryId,
+    serviceDate: day,
+    timeSlot: allowed[0].label,
+    address: booking.address,
+    problemDescription: `Re-booked: ${booking.problemDescription || "same service as before"}`,
+    additionalInstructions: booking.additionalInstructions || "",
+    estimatedPrice: booking.finalBill?.amount || booking.estimatedPrice,
+    status: "pending",
+    statusHistory: [{ status: "pending", by: req.user._id }],
+    targetLocation: booking.targetLocation,
+  };
+
+  const created = await Booking.create(bookingData);
+
+  await notify(
+    provider.userId,
+    created._id,
+    "booking_created",
+    "Repeat customer!",
+    `${req.user.name} re-booked you for ${day} (${created.timeSlot}).`
+  );
+
+  await created.populate([
+    { path: "providerId", select: "businessName startingPrice photo" },
+    { path: "categoryId", select: "name" },
+  ]);
+
+  res.status(201).json({
+    success: true,
+    booking: created,
+    message: `Re-booked for ${day} at ${created.timeSlot} — edit the slot anytime before they accept.`,
+  });
+});

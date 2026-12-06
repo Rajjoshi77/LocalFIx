@@ -16,6 +16,7 @@ import {
   regenerateOtp,
   updateLocation,
   getTracking,
+  rebook,
 } from "../controllers/bookingController.js";
 
 const router = Router();
@@ -26,6 +27,7 @@ router.use(protect);
 router.get("/my", authorize("customer"), getMyBookings);
 router.post("/", authorize("customer"), createBooking);
 router.patch("/:id/cancel", authorize("customer"), cancelBooking);
+router.post("/:id/rebook", authorize("customer"), rebook);
 router.post("/:id/otp/regenerate", authorize("customer"), regenerateOtp);
 
 // Provider job-verification flow

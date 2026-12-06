@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getErrorMessage } from "../services/api";
 import api from "../services/api";
@@ -6,6 +6,14 @@ import Reveal from "../components/Reveal.jsx";
 
 export default function Profile() {
   const { user, updateUser } = useAuth();
+  const [referral, setReferral] = useState(null);
+
+  useEffect(() => {
+    api
+      .get("/auth/me")
+      .then(({ data }) => setReferral(data.referral))
+      .catch(() => {});
+  }, []);
   const [form, setForm] = useState({
     name: user?.name || "",
     phone: user?.phone || "",
@@ -132,6 +140,30 @@ export default function Profile() {
             >
               Resend code
             </button>
+          </div>
+        </Reveal>
+      )}
+
+      {referral && (
+        <Reveal className="mt-6 bg-gradient-to-br from-brand-600 to-brand-800 rounded-2xl p-6 text-white shadow-sm">
+          <div className="flex items-start justify-between gap-4 flex-wrap">
+            <div>
+              <p className="text-[11px] font-mono uppercase tracking-widest text-brand-200">
+                Refer & earn
+              </p>
+              <h2 className="font-display font-medium text-xl mt-1">
+                ₹100 for you, ₹100 for a friend
+              </h2>
+              <p className="text-sm text-brand-100 mt-1">
+                Wallet balance: <b>₹{referral.credits}</b>
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-[11px] text-brand-200 mb-1">Your code</p>
+              <p className="text-2xl font-mono font-bold tracking-widest bg-white/10 rounded-xl px-4 py-2">
+                {referral.code || "—"}
+              </p>
+            </div>
           </div>
         </Reveal>
       )}

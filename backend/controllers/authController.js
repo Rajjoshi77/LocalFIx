@@ -4,6 +4,16 @@ import Provider from "../models/Provider.js";
 import { asyncHandler, ApiError } from "../utils/helpers.js";
 import { sendEmail, templates } from "../utils/mailer.js";
 
+const REFERRAL_CREDIT = Number(process.env.REFERRAL_CREDIT || 100);
+const makeReferralCode = async (name) => {
+  const base = String(name || "user").replace(/[^a-zA-Z]/g, "").slice(0, 5).toUpperCase() || "LOCAL";
+  for (let i = 0; i < 5; i++) {
+    const code = `${base}${Math.floor(1000 + Math.random() * 9000)}`;
+    if (!(await User.findOne({ referralCode: code }))) return code;
+  }
+  return `${base}${Date.now().toString(36).toUpperCase().slice(-5)}`;
+};
+
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
@@ -35,6 +45,14 @@ export const register = asyncHandler(async (req, res) => {
     throw new ApiError(409, "An account with this email already exists");
   }
 
+  // Referral: find the referrer by code (optional, fails soft)
+  let referrer = null;
+  if (req.body?.referralCode) {
+    referrer = await User.findOne({
+      referralCode: String(req.body.referralCode).trim().toUpperCase(),
+    });
+  }
+
   const user = await User.create({
     name,
     email,
@@ -52,6 +70,21 @@ export const register = asyncHandler(async (req, res) => {
       verificationStatus: "pending",
     });
   }
+
+  // Referral credits: both sides get ₹100 wallet credit
+  user.referralCode = await makeReferralCode(user.name);
+  if (referrer && String(referrer._id) !== String(user._id)) {
+    user.referredBy = referrer._id;
+    user.walletCredits = REFERRAL_CREDIT;
+    referrer.walletCredits = (referrer.walletCredits || 0) + REFERRAL_CREDIT;
+    await referrer.save();
+    await sendEmail({
+      to: referrer.email,
+      subject: `₹${REFERRAL_CREDIT} referral credit added 🎉`,
+      text: `${user.name} joined LocalFix with your referral code. ₹${REFERRAL_CREDIT} was added to your wallet.`,
+    });
+  }
+  await user.save();
 
   const token = signToken(user._id);
   res.cookie("token", token, cookieOptions);
@@ -250,9 +283,22 @@ export const changePassword = asyncHandler(async (req, res) => {
 
 // GET /api/auth/me
 export const getMe = asyncHandler(async (req, res) => {
+  // Lazy backfill: accounts created before the referral system get a code on first visit
+  if (!req.user.referralCode) {
+    req.user.referralCode = await makeReferralCode(req.user.name);
+    await req.user.save();
+  }
   let providerProfile = null;
   if (req.user.role === "provider") {
     providerProfile = await Provider.findOne({ userId: req.user._id });
   }
-  res.json({ success: true, user: req.user, providerProfile });
+  res.json({
+    success: true,
+    user: req.user,
+    providerProfile,
+    referral: {
+      code: req.user.referralCode,
+      credits: req.user.walletCredits || 0,
+    },
+  });
 });

@@ -45,6 +45,11 @@ const userSchema = new mongoose.Schema(
     },
     isBlocked: { type: Boolean, default: false },
 
+    // Referral program
+    referralCode: { type: String, unique: true, sparse: true },
+    referredBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    walletCredits: { type: Number, default: 0, min: 0 }, // rupees
+
     // Email lifecycle
     emailVerified: { type: Boolean, default: false },
     emailOtp: {

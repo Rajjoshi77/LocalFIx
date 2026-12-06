@@ -14,6 +14,7 @@ export default function Register() {
     phone: "",
     role: "customer",
     area: "",
+    referralCode: "",
   });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -132,6 +133,18 @@ export default function Register() {
             <div>
               <label className="block text-sm font-medium text-zinc-700 mb-1.5">Password</label>
               <input type="password" required value={form.password} onChange={set("password")} className={inputCls} placeholder="At least 8 characters" />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-zinc-700 mb-1.5">
+                Referral code <span className="text-zinc-400">(optional — ₹100 for both)</span>
+              </label>
+              <input
+                value={form.referralCode}
+                onChange={set("referralCode")}
+                className={`${inputCls} uppercase`}
+                placeholder="e.g. RAJJU1234"
+              />
             </div>
 
             <button
