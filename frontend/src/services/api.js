@@ -8,6 +8,21 @@ const api = axios.create({
   withCredentials: true,
 });
 
+// Uploaded files live on the API origin in production (Render disk) or Cloudinary
+// (absolute URLs, left untouched). Prefix relative /uploads paths so images load
+// cross-origin from the Vercel frontend.
+const absolutizeUploads = (data) => {
+  if (typeof data === "string") {
+    return data.startsWith("/uploads/") ? `${API_BASE}${data}` : data;
+  }
+  if (Array.isArray(data)) return data.map(absolutizeUploads);
+  if (data && typeof data === "object") {
+    for (const key of Object.keys(data)) data[key] = absolutizeUploads(data[key]);
+    return data;
+  }
+  return data;
+};
+
 // Attach JWT to every request if present
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
@@ -18,7 +33,10 @@ api.interceptors.request.use((config) => {
 // On 401, clear session state and redirect to login
 // (except for the initial /auth/me session check – public pages must stay public)
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    absolutizeUploads(res.data);
+    return res;
+  },
   (err) => {
     if (err.response?.status === 401 && !err.config?.url?.includes("/auth/me")) {
       localStorage.removeItem("token");

@@ -18,7 +18,9 @@ const makeReferralCode = async (name) => {
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
+  // Production runs the frontend on a different origin (Vercel) — cross-site
+  // cookies require SameSite=None + Secure or browsers silently drop them.
+  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
 };
 
