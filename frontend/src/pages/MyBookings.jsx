@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 import StarRating from "../components/StarRating.jsx";
+import TrackMap from "../components/TrackMap.jsx";
 
 /* ── Razorpay payment modal ── */
 const loadRazorpayScript = () =>
@@ -276,6 +277,7 @@ export default function MyBookings() {
   const [reviewForm, setReviewForm] = useState({ rating: 0, comment: "" });
   const [submittingReview, setSubmittingReview] = useState(false);
   const [payFor, setPayFor] = useState(null);
+  const [trackingFor, setTrackingFor] = useState(null);
 
   const load = () =>
     api
@@ -415,7 +417,23 @@ export default function MyBookings() {
             <OtpPanel booking={b} onRegenerate={load} />
             <EvidenceStrip booking={b} />
 
+            {/* Live provider tracking */}
+            {trackingFor === b._id && [
+              "accepted",
+              "in_progress",
+            ].includes(b.status) && (
+              <TrackMap bookingId={b._id} onClose={() => setTrackingFor(null)} />
+            )}
+
             <div className="mt-4 flex gap-2 justify-end">
+              {["accepted", "in_progress"].includes(b.status) && (
+                <button
+                  onClick={() => setTrackingFor(trackingFor === b._id ? null : b._id)}
+                  className="text-sm px-4 py-2 rounded-full border border-brand-300 text-brand-700 font-medium hover:bg-brand-50"
+                >
+                  🗺️ {trackingFor === b._id ? "Hide" : "Track live"}
+                </button>
+              )}
               {["completed", "reviewed"].includes(b.status) && b.paymentStatus === "unpaid" && (
                 <button
                   onClick={() => setPayFor(b)}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 import { StatusBadge } from "./MyBookings.jsx";
@@ -213,6 +213,91 @@ const JobWorkflow = ({ booking, reload }) => {
   return null;
 };
 
+/* ── Live GPS sharing toggle for the active job ── */
+const LocationSharing = ({ booking }) => {
+  const [sharing, setSharing] = useState(false);
+  const [lastPing, setLastPing] = useState(null);
+  const [error, setError] = useState("");
+  const timerRef = useRef(null);
+  const active = ["accepted", "in_progress"].includes(booking.status);
+
+  const ping = async () => {
+    try {
+      const pos = await getPosition({ timeout: 10000 });
+      const { data } = await api.post(`/bookings/${booking._id}/location`, {
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+      });
+      setLastPing(new Date());
+      setError("");
+      return data;
+    } catch (err) {
+      setError(getErrorMessage(err));
+      return null;
+    }
+  };
+
+  const start = async () => {
+    setError("");
+    const first = await ping();
+    if (!first && !lastPing) return; // permission denied
+    setSharing(true);
+  };
+
+  const stop = () => {
+    setSharing(false);
+    clearInterval(timerRef.current);
+    timerRef.current = null;
+  };
+
+  useEffect(() => {
+    if (sharing) {
+      timerRef.current = setInterval(ping, 20000);
+    }
+    return () => clearInterval(timerRef.current);
+  }, [sharing]);
+
+  useEffect(() => {
+    if (!active) stop();
+  }, [active]);
+
+  useEffect(() => () => clearInterval(timerRef.current), []);
+
+  if (!active) return null;
+
+  return (
+    <div className="mt-3 flex items-center gap-3 flex-wrap">
+      {sharing ? (
+        <>
+          <span className="flex items-center gap-2 text-sm px-3.5 py-2 rounded-full bg-green-100 text-green-700">
+            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+            Live location ON
+          </span>
+          {lastPing && (
+            <span className="text-xs text-zinc-400">
+              last ping {Math.round((Date.now() - lastPing) / 1000)}s ago
+            </span>
+          )}
+          <button
+            onClick={stop}
+            className="text-xs px-3 py-2 rounded-full border border-zinc-300 text-zinc-600 hover:bg-zinc-50"
+          >
+            Stop sharing
+          </button>
+        </>
+      ) : (
+        <button
+          onClick={start}
+          className="text-sm px-4 py-2 rounded-full border border-brand-300 text-brand-700 font-medium hover:bg-brand-50"
+        >
+          📡 Share live location with customer
+        </button>
+      )}
+      {error && <span className="text-xs text-red-600">{error}</span>}
+    </div>
+  );
+};
+
 const StepDot = ({ done, n }) => (
   <span
     className={`w-6 h-6 rounded-full grid place-items-center text-xs font-bold shrink-0 ${
@@ -419,6 +504,7 @@ export default function ProviderBookings() {
 
             {/* Verification workflow (arrival / selfie / OTP / photos) */}
             <JobWorkflow booking={b} reload={load} />
+            <LocationSharing booking={b} />
           </div>
         ))}
       </div>

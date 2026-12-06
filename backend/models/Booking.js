@@ -110,6 +110,13 @@ const bookingSchema = new mongoose.Schema(
       amount: { type: Number },
       generatedAt: { type: Date },
     },
+
+    // ── Live tracking (provider pings while job is active) ──
+    track: {
+      lat: { type: Number },
+      lng: { type: Number },
+      updatedAt: { type: Date },
+    },
   },
   {
     timestamps: true,

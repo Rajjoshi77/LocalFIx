@@ -517,6 +517,84 @@ export const getBookingDetails = asyncHandler(async (req, res) => {
   res.json({ success: true, booking: obj });
 });
 
+// POST /api/bookings/:id/location - provider pings live GPS (while job is active)
+export const updateLocation = asyncHandler(async (req, res) => {
+  const provider = await Provider.findOne({ userId: req.user._id });
+  if (!provider) throw new ApiError(404, "Provider profile not found");
+
+  const booking = await Booking.findById(req.params.id);
+  if (!booking) throw new ApiError(404, "Booking not found");
+  if (String(booking.providerId) !== String(provider._id)) {
+    throw new ApiError(403, "You can only share location for your own bookings");
+  }
+  if (!["accepted", "in_progress"].includes(booking.status)) {
+    throw new ApiError(400, "Live location can only be shared for active jobs");
+  }
+
+  const lat = Number(req.body?.lat);
+  const lng = Number(req.body?.lng);
+  if (Number.isNaN(lat) || Number.isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    throw new ApiError(400, "Valid GPS coordinates are required");
+  }
+
+  booking.track = { lat, lng, updatedAt: new Date() };
+  await booking.save();
+
+  let distanceKm = null;
+  if (booking.targetLocation?.lat) {
+    distanceKm = Math.round(haversineKm(lat, lng, booking.targetLocation.lat, booking.targetLocation.lng) * 100) / 100;
+  }
+
+  res.json({ success: true, distanceKm, message: "Location updated" });
+});
+
+// GET /api/bookings/:id/track - customer follows the provider's live position
+export const getTracking = asyncHandler(async (req, res) => {
+  const booking = await Booking.findById(req.params.id)
+    .populate({ path: "providerId", select: "businessName photo userId" });
+  if (!booking) throw new ApiError(404, "Booking not found");
+
+  const isCustomer = String(booking.customerId) === String(req.user._id);
+  const isAdmin = req.user.role === "admin";
+  if (!isCustomer && !isAdmin) {
+    throw new ApiError(403, "Only the customer can track this booking");
+  }
+
+  const track = booking.track?.lat != null ? booking.track : null;
+  const sharing =
+    track &&
+    ["accepted", "in_progress"].includes(booking.status) &&
+    Date.now() - new Date(track.updatedAt).getTime() < 90 * 1000; // fresh within 90s
+
+  let distanceKm = null;
+  if (track && booking.targetLocation?.lat) {
+    distanceKm =
+      Math.round(
+        haversineKm(track.lat, track.lng, booking.targetLocation.lat, booking.targetLocation.lng) * 100
+      ) / 100;
+  }
+
+  res.json({
+    success: true,
+    tracking: {
+      active: ["accepted", "in_progress"].includes(booking.status),
+      sharing,
+      provider: {
+        lat: track?.lat,
+        lng: track?.lng,
+        updatedAt: track?.updatedAt,
+      },
+      destination: booking.targetLocation?.lat
+        ? { lat: booking.targetLocation.lat, lng: booking.targetLocation.lng, label: booking.targetLocation.label }
+        : null,
+      distanceKm,
+      providerName: booking.providerId.businessName,
+      providerPhoto: booking.providerId.photo || null,
+      status: booking.status,
+    },
+  });
+});
+
 // POST /api/bookings/:id/otp/regenerate - customer re-issues an expired Start/End OTP
 export const regenerateOtp = asyncHandler(async (req, res) => {
   const booking = await Booking.findById(req.params.id);

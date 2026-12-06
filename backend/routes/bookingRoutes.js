@@ -14,6 +14,8 @@ import {
   endJobWithOtp,
   getBookingDetails,
   regenerateOtp,
+  updateLocation,
+  getTracking,
 } from "../controllers/bookingController.js";
 
 const router = Router();
@@ -28,6 +30,7 @@ router.post("/:id/otp/regenerate", authorize("customer"), regenerateOtp);
 
 // Provider job-verification flow
 router.post("/:id/verify-arrival", authorize("provider"), verifyArrival);
+router.post("/:id/location", authorize("provider"), updateLocation);
 router.post("/:id/selfie", authorize("provider"), uploadJobPhoto.single("photo"), uploadSelfie);
 router.post("/:id/start", authorize("provider"), startJobWithOtp);
 router.post("/:id/photos", authorize("provider"), uploadJobPhoto.array("photos", 8), addJobPhotos);
@@ -35,6 +38,9 @@ router.post("/:id/end", authorize("provider"), endJobWithOtp);
 
 // Provider routes
 router.patch("/:id/status", authorize("provider"), updateBookingStatus);
+
+// Live tracking (customer watches provider)
+router.get("/:id/track", getTracking);
 
 // Detail view (any authenticated party who owns the booking)
 router.get("/:id", getBookingDetails);
