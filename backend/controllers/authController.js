@@ -3,6 +3,7 @@ import User from "../models/User.js";
 import Provider from "../models/Provider.js";
 import { asyncHandler, ApiError } from "../utils/helpers.js";
 import { sendEmail, templates } from "../utils/mailer.js";
+import { creditWallet } from "../utils/wallet.js";
 
 const REFERRAL_CREDIT = Number(process.env.REFERRAL_CREDIT || 100);
 const makeReferralCode = async (name) => {
@@ -71,20 +72,29 @@ export const register = asyncHandler(async (req, res) => {
     });
   }
 
-  // Referral credits: both sides get ₹100 wallet credit
+  // Referral credits: both sides get wallet credit + transaction record
   user.referralCode = await makeReferralCode(user.name);
   if (referrer && String(referrer._id) !== String(user._id)) {
     user.referredBy = referrer._id;
-    user.walletCredits = REFERRAL_CREDIT;
-    referrer.walletCredits = (referrer.walletCredits || 0) + REFERRAL_CREDIT;
-    await referrer.save();
+    await user.save();
+    await creditWallet(user._id, REFERRAL_CREDIT, {
+      source: "referral_signup",
+      note: `Welcome credit — referred by ${referrer.name}`,
+      counterpartyId: referrer._id,
+    });
+    await creditWallet(referrer._id, REFERRAL_CREDIT, {
+      source: "referral_signup",
+      note: `Referral bonus — ${user.name} joined with your code`,
+      counterpartyId: user._id,
+    });
     await sendEmail({
       to: referrer.email,
       subject: `₹${REFERRAL_CREDIT} referral credit added 🎉`,
       text: `${user.name} joined LocalFix with your referral code. ₹${REFERRAL_CREDIT} was added to your wallet.`,
     });
+  } else {
+    await user.save();
   }
-  await user.save();
 
   const token = signToken(user._id);
   res.cookie("token", token, cookieOptions);

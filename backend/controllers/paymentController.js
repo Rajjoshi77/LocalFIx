@@ -7,6 +7,7 @@ import Notification from "../models/Notification.js";
 import Provider from "../models/Provider.js";
 import { asyncHandler, ApiError } from "../utils/helpers.js";
 import { sendEmail, templates } from "../utils/mailer.js";
+import { debitWalletGuarded } from "../utils/wallet.js";
 
 // Razorpay amounts are in paise
 const toPaise = (rupees) => Math.round(Number(rupees) * 100);
@@ -38,6 +39,15 @@ const client = () => {
   return razorpayClient;
 };
 
+// Validate requested wallet usage for a booking (returns 0 when not requested)
+const resolveWalletUse = async (req, total) => {
+  const requested = Math.floor(Number(req.body?.useWallet) || 0);
+  if (requested <= 0) return 0;
+  const user = await mongoose.model("User").findById(req.user._id).select("walletCredits");
+  const usable = Math.min(requested, user?.walletCredits || 0, total);
+  return Math.max(0, usable);
+};
+
 const loadBookingForCustomer = async (req) => {
   const booking = await Booking.findById(req.params.bookingId || req.body?.bookingId)
     .populate("customerId", "email name")
@@ -64,6 +74,8 @@ export const createOrder = asyncHandler(async (req, res) => {
 
   const amount = booking.finalBill?.amount || booking.estimatedPrice;
   const share = split(amount);
+  const walletUse = await resolveWalletUse(req, amount);
+  const payable = Math.round((amount - walletUse) * 100) / 100;
 
   if (!isLiveMode()) {
     // Sandbox mode: no keys configured — frontend will call /mock-pay
@@ -72,13 +84,15 @@ export const createOrder = asyncHandler(async (req, res) => {
       mode: "sandbox",
       paymentId: existing?._id || null,
       amount,
+      walletUse,
+      payable,
       commissionPercent: share.commissionPercent,
       message: "Sandbox mode — payment will be simulated",
     });
   }
 
   const order = await client().orders.create({
-    amount: toPaise(amount),
+    amount: toPaise(payable),
     currency: "INR",
     receipt: `bk_${booking._id.toString().slice(-12)}`,
     notes: { bookingId: booking._id.toString() },
@@ -91,6 +105,7 @@ export const createOrder = asyncHandler(async (req, res) => {
       customerId: booking.customerId._id,
       providerId: booking.providerId._id,
       amount,
+      walletUsed: walletUse,
       ...share,
       method: "razorpay",
       status: "created",
@@ -103,7 +118,8 @@ export const createOrder = asyncHandler(async (req, res) => {
     success: true,
     mode: "live",
     orderId: order.id,
-    amount: toPaise(amount),
+    amount: toPaise(payable),
+    walletUse,
     currency: "INR",
     keyId: process.env.RAZORPAY_KEY_ID,
     paymentId: payment._id,
@@ -147,6 +163,19 @@ export const verifyPayment = asyncHandler(async (req, res) => {
     return res.json({ success: true, alreadyPaid: true, payment });
   }
 
+  // Deduct wallet credits now that the gateway payment succeeded
+  if (payment.walletUsed > 0) {
+    const newBalance = await debitWalletGuarded(req.user._id, payment.walletUsed, {
+      source: "booking_payment",
+      note: "Wallet credits used for booking payment",
+      bookingId: booking._id,
+    });
+    if (newBalance === null) {
+      // wallet was drained elsewhere — refuse; gateway refund would go here
+      throw new ApiError(409, "Wallet balance changed during payment — please retry");
+    }
+  }
+
   payment.status = "paid";
   payment.razorpayPaymentId = razorpay_payment_id;
   payment.razorpaySignature = razorpay_signature;
@@ -171,16 +200,31 @@ export const mockPay = asyncHandler(async (req, res) => {
 
   const amount = booking.finalBill?.amount || booking.estimatedPrice;
   const share = split(amount);
+  const walletUse = await resolveWalletUse(req, amount);
   if (!payment) {
     payment = await Payment.create({
       bookingId: booking._id,
       customerId: booking.customerId._id,
       providerId: booking.providerId._id,
       amount,
+      walletUsed: walletUse,
       ...share,
       method: "mock",
     });
+  } else {
+    payment.walletUsed = walletUse;
   }
+  if (walletUse > 0) {
+    const newBalance = await debitWalletGuarded(req.user._id, walletUse, {
+      source: "booking_payment",
+      note: "Wallet credits used for booking payment",
+      bookingId: booking._id,
+    });
+    if (newBalance === null) {
+      throw new ApiError(409, "Wallet balance changed — please retry");
+    }
+  }
+
   payment.status = "paid";
   payment.razorpayPaymentId = `mock_${Date.now()}`;
   payment.paidAt = new Date();
@@ -245,6 +289,17 @@ export const payCash = asyncHandler(async (req, res) => {
 
   const amount = booking.finalBill?.amount || booking.estimatedPrice;
   const share = split(amount);
+  const walletUse = await resolveWalletUse(req, amount);
+  if (walletUse > 0) {
+    const newBalance = await debitWalletGuarded(req.user._id, walletUse, {
+      source: "booking_payment",
+      note: "Wallet credits used towards cash booking",
+      bookingId: booking._id,
+    });
+    if (newBalance === null) {
+      throw new ApiError(409, "Wallet balance changed — please retry");
+    }
+  }
   const payment = await Payment.findOneAndUpdate(
     { bookingId: booking._id },
     {
@@ -252,6 +307,7 @@ export const payCash = asyncHandler(async (req, res) => {
       customerId: booking.customerId._id,
       providerId: booking.providerId._id,
       amount,
+      walletUsed: walletUse,
       ...share,
       method: "cash",
       status: "paid",

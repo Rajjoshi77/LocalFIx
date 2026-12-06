@@ -23,6 +23,7 @@ const paymentSchema = new mongoose.Schema(
     },
     // Amounts in rupees
     amount: { type: Number, required: true, min: 1 },
+    walletUsed: { type: Number, default: 0, min: 0 }, // part covered by referral credits
     commissionAmount: { type: Number, required: true, min: 0 }, // platform keeps
     providerAmount: { type: Number, required: true, min: 0 }, // partner earns
     commissionPercent: { type: Number, required: true },

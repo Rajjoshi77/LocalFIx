@@ -19,17 +19,33 @@ const loadRazorpayScript = () =>
 const PaymentModal = ({ booking, onClose, onPaid }) => {
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState({ type: "", text: "" });
+  const [wallet, setWallet] = useState(null);
+  const [useWallet, setUseWallet] = useState(true);
   const amount = booking.finalBill?.amount ?? booking.estimatedPrice;
+
+  useEffect(() => {
+    api
+      .get("/wallet")
+      .then(({ data }) => setWallet(data))
+      .catch(() => {});
+  }, []);
+
+  const walletUse = wallet && useWallet ? Math.min(wallet.balance, amount) : 0;
+  const payable = Math.round((amount - walletUse) * 100) / 100;
 
   const payOnline = async () => {
     setBusy("online");
     setMsg({ type: "", text: "" });
     try {
-      const { data: order } = await api.post(`/payments/create-order/${booking._id}`);
+      const { data: order } = await api.post(`/payments/create-order/${booking._id}`, {
+        useWallet: walletUse,
+      });
 
       if (order.mode === "sandbox") {
         // No Razorpay keys configured — simulate the payment
-        const { data } = await api.post(`/payments/mock-pay/${booking._id}`);
+        const { data } = await api.post(`/payments/mock-pay/${booking._id}`, {
+          useWallet: walletUse,
+        });
         setMsg({ type: "ok", text: data.message });
         setTimeout(onPaid, 900);
         return;
@@ -69,7 +85,9 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
   const payCash = async () => {
     setBusy("cash");
     try {
-      const { data } = await api.post(`/payments/cash/${booking._id}`);
+      const { data } = await api.post(`/payments/cash/${booking._id}`, {
+        useWallet: walletUse,
+      });
       setMsg({ type: "ok", text: data.message });
       setTimeout(onPaid, 900);
     } catch (err) {
@@ -106,12 +124,36 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
           </p>
         )}
 
+        {wallet && wallet.balance > 0 && (
+          <label className="mt-3 flex items-center gap-3 p-3 rounded-xl bg-brand-50 border border-brand-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={useWallet}
+              onChange={(e) => setUseWallet(e.target.checked)}
+              className="w-4 h-4 accent-brand-600"
+            />
+            <span className="text-sm text-brand-900 flex-1">
+              🎁 Use wallet credits <b>(₹{wallet.balance} available)</b>
+            </span>
+            {walletUse > 0 && (
+              <span className="text-sm font-semibold text-brand-700">−₹{walletUse}</span>
+            )}
+          </label>
+        )}
+
+        {walletUse > 0 && (
+          <p className="mt-2 text-xs text-zinc-500 flex justify-between px-1">
+            <span>Total ₹{amount} − wallet ₹{walletUse}</span>
+            <b className="text-zinc-800">You pay ₹{payable}</b>
+          </p>
+        )}
+
         <button
           onClick={payOnline}
           disabled={!!busy}
           className="mt-4 w-full py-3 rounded-full bg-brand-600 hover:bg-brand-500 text-white font-medium disabled:opacity-60 active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
         >
-          {busy === "online" ? "Processing…" : "💳 Pay online (UPI / Card)"}
+          {busy === "online" ? "Processing…" : walletUse > 0 ? `💳 Pay ₹${payable} online (UPI / Card)` : "💳 Pay online (UPI / Card)"}
         </button>
         <button
           onClick={payCash}

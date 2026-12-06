@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getErrorMessage } from "../services/api";
@@ -7,6 +8,7 @@ import Reveal from "../components/Reveal.jsx";
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -14,7 +16,7 @@ export default function Register() {
     phone: "",
     role: "customer",
     area: "",
-    referralCode: "",
+    referralCode: searchParams.get("ref") || "",
   });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);

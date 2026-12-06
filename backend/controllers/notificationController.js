@@ -18,9 +18,12 @@ export const markRead = asyncHandler(async (req, res) => {
   );
   res.json({ success: true });
 });
-
 // PATCH /api/notifications/read-all
 export const markAllRead = asyncHandler(async (req, res) => {
   await Notification.updateMany({ userId: req.user._id }, { isRead: true });
   res.json({ success: true });
 });
+
+
+
+

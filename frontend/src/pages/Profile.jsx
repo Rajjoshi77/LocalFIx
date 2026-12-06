@@ -7,12 +7,30 @@ import Reveal from "../components/Reveal.jsx";
 export default function Profile() {
   const { user, updateUser } = useAuth();
   const [referral, setReferral] = useState(null);
+  const [wallet, setWallet] = useState(null);
+  const [referrals, setReferrals] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  const shareReferral = () => {
+    const link = `${window.location.origin}/register?ref=${referral?.code || ""}`;
+    const text = `Get trusted home service pros in Ahmedabad with LocalFix! Sign up with my code ${referral?.code} and we both get ₹100 wallet credit: ${link}`;
+    if (navigator.share) {
+      navigator.share({ title: "LocalFix referral", text }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(text).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      }).catch(() => {});
+    }
+  };
 
   useEffect(() => {
     api
       .get("/auth/me")
       .then(({ data }) => setReferral(data.referral))
       .catch(() => {});
+    api.get("/wallet").then(({ data }) => setWallet(data)).catch(() => {});
+    api.get("/wallet/referrals").then(({ data }) => setReferrals(data)).catch(() => {});
   }, []);
   const [form, setForm] = useState({
     name: user?.name || "",
@@ -155,16 +173,80 @@ export default function Profile() {
                 ₹100 for you, ₹100 for a friend
               </h2>
               <p className="text-sm text-brand-100 mt-1">
-                Wallet balance: <b>₹{referral.credits}</b>
+                Wallet balance: <b>₹{wallet?.balance ?? referral.credits}</b>
+                {referrals && referrals.friends.length > 0 && (
+                  <>
+                    {' '}· {referrals.friends.length} friend{referrals.friends.length > 1 ? "s" : ""} joined
+                  </>
+                )}
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-[11px] text-brand-200 mb-1">Your code</p>
-              <p className="text-2xl font-mono font-bold tracking-widest bg-white/10 rounded-xl px-4 py-2">
-                {referral.code || "—"}
+            <div className="flex items-center gap-3">
+              <div className="text-right">
+                <p className="text-[11px] text-brand-200 mb-1">Your code</p>
+                <p className="text-2xl font-mono font-bold tracking-widest bg-white/10 rounded-xl px-4 py-2">
+                  {referral.code || "—"}
+                </p>
+              </div>
+              <button
+                onClick={shareReferral}
+                className="mt-4 px-4 py-2.5 rounded-full bg-white text-brand-700 text-sm font-semibold hover:bg-brand-50"
+              >
+                Share ↗
+              </button>
+            </div>
+          </div>
+
+          {referrals && referrals.friends.length > 0 && (
+            <div className="mt-5 pt-4 border-t border-white/15">
+              <p className="text-[11px] font-mono uppercase tracking-widest text-brand-200 mb-2">
+                Friends you brought in
+              </p>
+              <div className="space-y-1.5">
+                {referrals.friends.slice(0, 5).map((f, i) => (
+                  <div key={i} className="flex items-center justify-between text-sm">
+                    <span className="text-brand-50">👤 {f.name}</span>
+                    <span className="text-brand-100">+₹{f.credit} earned</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </Reveal>
+      )}
+
+      {wallet && (
+        <Reveal className="mt-6 bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm">
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <div>
+              <p className="text-[11px] font-mono uppercase tracking-widest text-brand-600">
+                LocalFix wallet
+              </p>
+              <h2 className="font-display font-medium text-2xl text-zinc-900 mt-1">
+                ₹{wallet.balance.toLocaleString("en-IN")}
+              </h2>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                Auto-applied at checkout · {wallet.referralEarned > 0 ? `₹${wallet.referralEarned} earned from referrals` : "earn credits with referrals"}
               </p>
             </div>
           </div>
+          {wallet.transactions.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-zinc-100 space-y-2">
+              {wallet.transactions.slice(0, 6).map((t) => (
+                <div key={t._id} className="flex items-center justify-between text-sm">
+                  <div>
+                    <p className="text-zinc-700">{t.note || t.source}</p>
+                    <p className="text-[11px] text-zinc-400">
+                      {new Date(t.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                    </p>
+                  </div>
+                  <span className={t.type === "credit" ? "text-green-600 font-medium" : "text-zinc-500 font-medium"}>
+                    {t.type === "credit" ? "+" : "−"}₹{t.amount}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </Reveal>
       )}
 
