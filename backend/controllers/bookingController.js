@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import { asyncHandler, ApiError } from "../utils/helpers.js";
 import { geocodeAddress, haversineKm } from "../utils/geocode.js";
 import { sendEmail, templates } from "../utils/mailer.js";
+import { saveUpload } from "../utils/uploadStorage.js";
 
 // Jobs finishing faster than this are flagged for audit
 const MIN_JOB_MINUTES = 15;
@@ -38,7 +39,7 @@ const stripOtp = (b) => {
 const notify = (userId, bookingId, type, title, message) =>
   Notification.create({ userId, bookingId, type, title, message });
 
-const bookingPath = (file) => (file ? `/uploads/bookings/${file.filename}` : undefined);
+
 
 // Parse "HH:mm" to minutes since midnight
 const toMin = (t) => {
@@ -327,7 +328,7 @@ export const uploadSelfie = asyncHandler(async (req, res) => {
   }
   if (!req.file) throw new ApiError(400, "Selfie photo is required");
 
-  booking.identitySelfie = bookingPath(req.file);
+  booking.identitySelfie = await saveUpload(req.file, "localfix");
   await booking.save();
 
   res.json({ success: true, identitySelfie: booking.identitySelfie, message: "Identity verified" });
@@ -348,8 +349,9 @@ export const addJobPhotos = asyncHandler(async (req, res) => {
   }
 
   const type = req.body?.type === "after" ? "after" : "before";
-  const files = (req.files || []).map(bookingPath);
-  if (files.length === 0) throw new ApiError(400, "At least one photo is required");
+  if (!req.files || req.files.length === 0) throw new ApiError(400, "At least one photo is required");
+  const files = [];
+  for (const f of req.files) files.push(await saveUpload(f, "localfix"));
 
   booking.photos[type].push(...files);
   await booking.save();

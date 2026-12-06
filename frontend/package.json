@@ -23,5 +23,9 @@
   },
   "allowScripts": {
     "esbuild@0.28.2": true
-  }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "start": "vite preview --port $PORT"
 }

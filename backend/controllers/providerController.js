@@ -3,6 +3,7 @@ import Category from "../models/Category.js";
 import Review from "../models/Review.js";
 import mongoose from "mongoose";
 import { asyncHandler, ApiError, haversineKm } from "../utils/helpers.js";
+import { saveUpload } from "../utils/uploadStorage.js";
 
 // GET /api/providers/me/stats - dashboard stats for the logged-in provider
 export const getMyStats = asyncHandler(async (req, res) => {
@@ -146,7 +147,7 @@ export const uploadPhoto = asyncHandler(async (req, res) => {
   if (!provider) throw new ApiError(404, "Provider profile not found");
   if (!req.file) throw new ApiError(400, "Please select an image file");
 
-  provider.photo = `/uploads/${req.file.filename}`;
+  provider.photo = await saveUpload(req.file);
   await provider.save();
 
   res.json({ success: true, photo: provider.photo });
