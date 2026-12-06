@@ -201,7 +201,29 @@ export const getProviderBookings = asyncHandler(async (req, res) => {
     .populate("customerId", "name")
     .populate("categoryId", "name");
 
-  res.json({ success: true, bookings: bookings.map(stripOtp) }); // no OTP codes for providers
+  // Attach payment status so the provider sees what they've been paid
+  const bookingIds = bookings.map((b) => b._id);
+  const payments = await mongoose.model("Payment").find({ bookingId: { $in: bookingIds } }).lean();
+  const paymentMap = new Map(payments.map((p) => [String(p.bookingId), p]));
+
+  res.json({
+    success: true,
+    bookings: bookings.map((b) => {
+      const obj = stripOtp(b); // no OTP codes for providers
+      const pay = paymentMap.get(String(b._id));
+      obj.payment =
+        pay && pay.status === "paid"
+          ? {
+              status: "paid",
+              method: pay.method,
+              amount: pay.amount,
+              providerAmount: pay.providerAmount,
+              paidAt: pay.paidAt,
+            }
+          : { status: "unpaid", amount: b.finalBill?.amount || b.estimatedPrice };
+      return obj;
+    }),
+  });
 });
 
 // PATCH /api/bookings/:id/status - provider updates status

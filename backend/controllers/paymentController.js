@@ -325,7 +325,7 @@ export const getProviderPayments = asyncHandler(async (req, res) => {
           commission: { $sum: "$commissionAmount" },
           net: { $sum: "$providerAmount" },
           online: {
-            $sum: { $cond: [{ $eq: ["$method", "razorpay"] }, "$amount", 0] },
+            $sum: { $cond: [{ $in: ["$method", ["razorpay", "mock"]] }, "$amount", 0] },
           },
           cash: {
             $sum: { $cond: [{ $eq: ["$method", "cash"] }, "$amount", 0] },

@@ -327,6 +327,7 @@ const FILTER_MAP = Object.fromEntries(
 export default function ProviderBookings() {
   const [bookings, setBookings] = useState(null);
   const [stats, setStats] = useState(null);
+  const [payments, setPayments] = useState(null);
   const [filter, setFilter] = useState("all");
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
@@ -335,10 +336,12 @@ export default function ProviderBookings() {
     Promise.all([
       api.get("/providers/me/bookings"),
       api.get("/providers/me/stats"),
+      api.get("/payments/provider"),
     ])
-      .then(([b, s]) => {
+      .then(([b, s, p]) => {
         setBookings(b.data.bookings);
         setStats(s.data.stats);
+        setPayments(p.data.summary);
       })
       .catch((err) => setError(getErrorMessage(err)));
 
@@ -383,13 +386,31 @@ export default function ProviderBookings() {
       {stats && (
         <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: "Earned (₹)", value: stats.revenue.toLocaleString("en-IN") },
-            { label: "Pipeline (₹)", value: stats.potentialRevenue.toLocaleString("en-IN") },
-            { label: "Jobs done", value: stats.completedJobs },
-            { label: "Rating", value: `${stats.rating} (${stats.reviewCount})` },
+            {
+              label: "Received (₹)",
+              value: (payments?.net ?? 0).toLocaleString("en-IN"),
+              cls: "text-green-600",
+            },
+            {
+              label: "Awaiting payment (₹)",
+              value: (
+                Math.max(
+                  0,
+                  (stats.revenue || 0) - (payments?.net || 0)
+                )
+              ).toLocaleString("en-IN"),
+              cls: "text-amber-600",
+            },
+            {
+              label: "Pipeline (₹)",
+              value: stats.potentialRevenue.toLocaleString("en-IN"),
+            },
+            { label: "Jobs done", value: `${stats.completedJobs} · ${stats.rating}★` },
           ].map((s) => (
             <div key={s.label} className="bg-white rounded-2xl border border-zinc-200 p-4 shadow-sm">
-              <div className="text-2xl font-display font-medium tracking-tight text-zinc-900">{s.value}</div>
+              <div className={`text-2xl font-display font-medium tracking-tight ${s.cls || "text-zinc-900"}`}>
+                {s.value}
+              </div>
               <div className="text-[11px] font-mono uppercase tracking-widest text-zinc-400 mt-1">{s.label}</div>
             </div>
           ))}
@@ -463,10 +484,18 @@ export default function ProviderBookings() {
               </div>
               <div className="text-right">
                 <div className="text-xs text-zinc-400">
-                  {EARNED.includes(b.status) ? "Earned" : "Estimated"}
+                  {b.payment?.status === "paid" ? (b.payment.method === "cash" ? "Received cash" : "Paid online") : EARNED.includes(b.status) ? "Earned (unpaid)" : "Estimated"}
                 </div>
-                <div className={`font-bold ${EARNED.includes(b.status) ? "text-green-600" : "text-zinc-900"}`}>
-                  ₹{b.estimatedPrice}
+                <div
+                  className={`font-bold ${
+                    b.payment?.status === "paid"
+                      ? "text-green-600"
+                      : EARNED.includes(b.status)
+                      ? "text-amber-600"
+                      : "text-zinc-900"
+                  }`}
+                >
+                  ₹{b.payment?.amount ?? b.estimatedPrice}
                 </div>
               </div>
             </div>
@@ -491,8 +520,18 @@ export default function ProviderBookings() {
                 </>
               )}
               {EARNED.includes(b.status) && (
-                <span className="text-sm px-4 py-2 rounded-full bg-green-50 text-green-700">
-                  ✓ Job done
+                <span
+                  className={`text-sm px-4 py-2 rounded-full ${
+                    b.payment?.status === "paid"
+                      ? "bg-green-100 text-green-800 border border-green-200"
+                      : "bg-zinc-100 text-zinc-600 border border-zinc-200"
+                  }`}
+                >
+                  {b.payment?.status === "paid"
+                    ? b.payment.method === "cash"
+                      ? `💵 Cash received · you get ₹${b.payment.providerAmount}`
+                      : `💰 Paid online · you get ₹${b.payment.providerAmount}`
+                    : "✓ Job done · awaiting payment"}
                 </span>
               )}
               {b.timer?.flaggedFast && (
