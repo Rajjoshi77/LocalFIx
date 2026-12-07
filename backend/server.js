@@ -24,6 +24,17 @@ import walletRoutes from "./routes/walletRoutes.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isProd = process.env.NODE_ENV === "production";
 
+// Fail fast with a readable message instead of mysterious runtime errors.
+// (classic deploy issue: .env is gitignored, so the host needs env vars set in its dashboard)
+const missing = ["MONGO_URI", "JWT_SECRET"].filter((k) => !process.env[k]);
+if (missing.length) {
+  console.error(
+    `\n❌ Missing required environment variables: ${missing.join(", ")}\n` +
+      "   Set them in your hosting dashboard (Render/Vercel → Environment), then redeploy.\n"
+  );
+  process.exit(1);
+}
+
 connectDB();
 
 const app = express();
