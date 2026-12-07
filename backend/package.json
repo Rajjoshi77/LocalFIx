@@ -8,6 +8,8 @@
     "dev": "node --watch server.js",
     "start": "node server.js",
     "seed": "node scripts/seed.js",
+    "reset": "node scripts/resetDB.js",
+    "reset:all": "node scripts/resetDB.js --all",
     "seed:demo": "node scripts/seedDemo.js"
   },
   "dependencies": {
