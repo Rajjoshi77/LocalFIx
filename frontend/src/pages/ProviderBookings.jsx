@@ -214,12 +214,17 @@ const JobWorkflow = ({ booking, reload }) => {
   return null;
 };
 
-/* ── Live GPS sharing toggle for the active job ── */
+/* ── Live GPS tracking for the active job ──
+   Auto-starts the moment a booking is accepted (customer sees the van move,
+   UrbanCo-style). Provider can pause/resume; browser permission is asked once. */
 const LocationSharing = ({ booking }) => {
   const [sharing, setSharing] = useState(false);
+  const [denied, setDenied] = useState(false);
   const [lastPing, setLastPing] = useState(null);
+  const [tick, setTick] = useState(0);
   const [error, setError] = useState("");
   const timerRef = useRef(null);
+  const autoTriedRef = useRef(false);
   const active = ["accepted", "in_progress"].includes(booking.status);
 
   const ping = async () => {
@@ -233,15 +238,16 @@ const LocationSharing = ({ booking }) => {
       setError("");
       return data;
     } catch (err) {
-      setError(getErrorMessage(err));
+      const msg = getErrorMessage(err);
+      setError(msg);
+      if (/permission|denied|blocked/i.test(msg)) setDenied(true);
       return null;
     }
   };
 
   const start = async () => {
-    setError("");
     const first = await ping();
-    if (!first && !lastPing) return; // permission denied
+    if (!first) return; // permission denied or network error — keep UI honest
     setSharing(true);
   };
 
@@ -251,50 +257,77 @@ const LocationSharing = ({ booking }) => {
     timerRef.current = null;
   };
 
+  // Auto-start once per mount when the job is active
+  useEffect(() => {
+    if (active && !sharing && !denied && !autoTriedRef.current) {
+      autoTriedRef.current = true;
+      start();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+
   useEffect(() => {
     if (sharing) {
       timerRef.current = setInterval(ping, 20000);
     }
     return () => clearInterval(timerRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sharing]);
 
   useEffect(() => {
     if (!active) stop();
   }, [active]);
 
+  // re-render every 5s so "updated Xs ago" stays fresh
+  useEffect(() => {
+    const t = setInterval(() => setTick((x) => x + 1), 5000);
+    return () => clearInterval(t);
+  }, []);
+
   useEffect(() => () => clearInterval(timerRef.current), []);
 
   if (!active) return null;
+  const secsAgo = lastPing ? Math.round((Date.now() - lastPing) / 1000) : null;
 
   return (
-    <div className="mt-3 flex items-center gap-3 flex-wrap">
+    <div className="mt-3">
       {sharing ? (
-        <>
-          <span className="flex items-center gap-2 text-sm px-3.5 py-2 rounded-full bg-green-100 text-green-700">
-            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-            Live location ON
-          </span>
-          {lastPing && (
-            <span className="text-xs text-zinc-400">
-              last ping {Math.round((Date.now() - lastPing) / 1000)}s ago
+        <div className="flex items-center gap-3 flex-wrap">
+          <span className="inline-flex items-center gap-2 pl-3 pr-4 py-2 rounded-full bg-gradient-to-r from-emerald-600 to-green-500 text-white text-sm font-medium shadow-sm shadow-green-600/20">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-60" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white" />
             </span>
-          )}
+            Live location sharing
+          </span>
+          <span key={tick} className="text-xs text-zinc-400">
+            {secsAgo != null ? `updated ${secsAgo < 5 ? "just now" : secsAgo + "s ago"}` : "connecting…"}
+          </span>
           <button
             onClick={stop}
-            className="text-xs px-3 py-2 rounded-full border border-zinc-300 text-zinc-600 hover:bg-zinc-50"
+            className="text-xs px-3 py-1.5 rounded-full border border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 transition-colors"
           >
-            Stop sharing
+            Pause
           </button>
-        </>
+        </div>
       ) : (
         <button
           onClick={start}
-          className="text-sm px-4 py-2 rounded-full border border-brand-300 text-brand-700 font-medium hover:bg-brand-50"
+          disabled={denied}
+          className={`inline-flex items-center gap-2 text-sm px-4 py-2 rounded-full font-medium transition-all ${
+            denied
+              ? "bg-zinc-100 text-zinc-400 cursor-not-allowed"
+              : "bg-brand-600 hover:bg-brand-500 text-white shadow-sm shadow-brand-600/20 active:scale-[0.98]"
+          }`}
         >
-          📡 Share live location with customer
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          {denied ? "Location blocked — enable it in your browser" : "Resume live location"}
         </button>
       )}
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      {error && !denied && <span className="text-xs text-amber-600 ml-2">{error}</span>}
     </div>
   );
 };
@@ -551,13 +584,16 @@ export default function ProviderBookings() {
             {["accepted", "in_progress"].includes(b.status) && (
               <button
                 onClick={() => setChatFor(chatFor === b._id ? null : b._id)}
-                className={`text-sm px-4 py-2 rounded-full font-medium ${
+                className={`inline-flex items-center gap-1.5 text-sm px-4 py-2 rounded-full font-medium transition-all active:scale-[0.98] ${
                   chatFor === b._id
-                    ? "bg-brand-600 text-white"
-                    : "border border-brand-300 text-brand-700 hover:bg-brand-50"
+                    ? "bg-zinc-900 text-white"
+                    : "bg-white border border-zinc-300 text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50"
                 }`}
               >
-                💬 {chatFor === b._id ? "Close chat" : "Chat with customer"}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+                </svg>
+                {chatFor === b._id ? "Close chat" : "Message customer"}
               </button>
             )}
             {chatFor === b._id && ["accepted", "in_progress"].includes(b.status) && (

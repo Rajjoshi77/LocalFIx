@@ -494,17 +494,32 @@ export default function MyBookings() {
               {["accepted", "in_progress"].includes(b.status) && (
                 <button
                   onClick={() => setTrackingFor(trackingFor === b._id ? null : b._id)}
-                  className="text-sm px-4 py-2 rounded-full border border-brand-300 text-brand-700 font-medium hover:bg-brand-50"
+                  className={`inline-flex items-center gap-1.5 text-sm px-4 py-2 rounded-full font-medium transition-all active:scale-[0.98] ${
+                    trackingFor === b._id
+                      ? "bg-gradient-to-r from-emerald-600 to-green-500 text-white shadow-sm shadow-green-600/20"
+                      : "bg-brand-600 hover:bg-brand-500 text-white shadow-sm shadow-brand-600/20"
+                  }`}
                 >
-                  🗺️ {trackingFor === b._id ? "Hide" : "Track live"}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0Z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                  {trackingFor === b._id ? "Hide map" : "Track live"}
                 </button>
               )}
               {["accepted", "in_progress"].includes(b.status) && (
                 <button
                   onClick={() => setChatFor(chatFor === b._id ? null : b._id)}
-                  className="text-sm px-4 py-2 rounded-full border border-zinc-300 text-zinc-700 font-medium hover:bg-zinc-50"
+                  className={`inline-flex items-center gap-1.5 text-sm px-4 py-2 rounded-full font-medium transition-all active:scale-[0.98] ${
+                    chatFor === b._id
+                      ? "bg-zinc-900 text-white"
+                      : "bg-white border border-zinc-300 text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50"
+                  }`}
                 >
-                  💬 {chatFor === b._id ? "Close chat" : "Chat"}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+                  </svg>
+                  {chatFor === b._id ? "Close chat" : "Message"}
                 </button>
               )}
               {["completed", "reviewed"].includes(b.status) && b.paymentStatus === "unpaid" && (
