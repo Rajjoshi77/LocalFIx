@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
+import BookingChat from "../components/BookingChat.jsx";
 import { StatusBadge } from "./MyBookings.jsx";
 import { getPosition } from "../utils/locations.js";
 
@@ -331,6 +332,7 @@ export default function ProviderBookings() {
   const [filter, setFilter] = useState("all");
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
+  const [chatFor, setChatFor] = useState(null);
 
   const load = () =>
     Promise.all([
@@ -544,6 +546,23 @@ export default function ProviderBookings() {
             {/* Verification workflow (arrival / selfie / OTP / photos) */}
             <JobWorkflow booking={b} reload={load} />
             <LocationSharing booking={b} />
+
+            {/* In-job chat with the customer */}
+            {["accepted", "in_progress"].includes(b.status) && (
+              <button
+                onClick={() => setChatFor(chatFor === b._id ? null : b._id)}
+                className={`text-sm px-4 py-2 rounded-full font-medium ${
+                  chatFor === b._id
+                    ? "bg-brand-600 text-white"
+                    : "border border-brand-300 text-brand-700 hover:bg-brand-50"
+                }`}
+              >
+                💬 {chatFor === b._id ? "Close chat" : "Chat with customer"}
+              </button>
+            )}
+            {chatFor === b._id && ["accepted", "in_progress"].includes(b.status) && (
+              <BookingChat bookingId={b._id} />
+            )}
           </div>
         ))}
       </div>
