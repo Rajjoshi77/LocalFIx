@@ -397,9 +397,28 @@ export const getProviderPayments = asyncHandler(async (req, res) => {
       .populate("customerId", "name"),
   ]);
 
+  // Awaiting payment = completed/reviewed bookings with NO paid payment.
+  // (Never derived from revenue − net: that mixes commission into the figure.)
+  const earnedBookings = await Booking.find({
+    providerId: provider._id,
+    status: { $in: ["completed", "reviewed"] },
+  }).select("finalBill estimatedPrice");
+  const paidBookingIds = new Set(
+    (await Payment.find({ providerId: provider._id, status: "paid" }).distinct("bookingId")).map(String)
+  );
+  const awaiting = { gross: 0, net: 0, count: 0 };
+  for (const b of earnedBookings) {
+    if (paidBookingIds.has(String(b._id))) continue;
+    const amount = b.finalBill?.amount || b.estimatedPrice;
+    awaiting.gross += amount;
+    awaiting.net += split(amount).providerAmount;
+    awaiting.count += 1;
+  }
+
   res.json({
     success: true,
     summary: agg[0] || { gross: 0, commission: 0, net: 0, online: 0, cash: 0, count: 0 },
+    awaiting,
     payments,
   });
 });

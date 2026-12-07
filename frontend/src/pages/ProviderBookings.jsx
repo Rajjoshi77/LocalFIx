@@ -428,13 +428,11 @@ export default function ProviderBookings() {
             },
             {
               label: "Awaiting payment (₹)",
-              value: (
-                Math.max(
-                  0,
-                  (stats.revenue || 0) - (payments?.net || 0)
-                )
-              ).toLocaleString("en-IN"),
+              value: (payments?.awaiting?.net || 0).toLocaleString("en-IN"),
               cls: "text-amber-600",
+              sub: payments?.awaiting?.count
+                ? `${payments.awaiting.count} job${payments.awaiting.count > 1 ? "s" : ""} · customer owes ₹${payments.awaiting.gross.toLocaleString("en-IN")}`
+                : "all settled ✓",
             },
             {
               label: "Pipeline (₹)",
@@ -447,6 +445,7 @@ export default function ProviderBookings() {
                 {s.value}
               </div>
               <div className="text-[11px] font-mono uppercase tracking-widest text-zinc-400 mt-1">{s.label}</div>
+              {s.sub && <div className="text-[11px] text-zinc-400 mt-0.5">{s.sub}</div>}
             </div>
           ))}
         </div>
