@@ -9,6 +9,11 @@ import { asyncHandler, ApiError } from "../utils/helpers.js";
 import { sendEmail, templates } from "../utils/mailer.js";
 import { debitWalletGuarded } from "../utils/wallet.js";
 
+// Razorpay Route: when the provider has a linked account and Route is enabled,
+// their share is transferred straight to their bank at capture time and the
+// platform keeps the commission. Graceful fallback to platform-collect mode.
+const routeEnabled = () => process.env.RAZORPAY_ROUTE_ENABLED === "1";
+
 // Razorpay amounts are in paise
 const toPaise = (rupees) => Math.round(Number(rupees) * 100);
 
@@ -91,11 +96,26 @@ export const createOrder = asyncHandler(async (req, res) => {
     });
   }
 
+  // Direct-to-provider transfer (Route) when configured
+  let transfers;
+  if (routeEnabled() && booking.providerId.razorpayAccountId) {
+    transfers = [
+      {
+        account: booking.providerId.razorpayAccountId,
+        amount: toPaise(share.providerAmount), // 85% to the provider's bank
+        currency: "INR",
+        notes: { bookingId: booking._id.toString() },
+      },
+    ];
+    // on_hold=1 keeps funds until delivery confirmation; flip if you prefer instant
+  }
+
   const order = await client().orders.create({
     amount: toPaise(payable),
     currency: "INR",
     receipt: `bk_${booking._id.toString().slice(-12)}`,
     notes: { bookingId: booking._id.toString() },
+    ...(transfers ? { transfers } : {}),
   });
 
   const payment = await Payment.findOneAndUpdate(
@@ -110,6 +130,9 @@ export const createOrder = asyncHandler(async (req, res) => {
       method: "razorpay",
       status: "created",
       razorpayOrderId: order.id,
+      ...(transfers
+        ? { routeTransfer: true, razorpayTransferIds: [] }
+        : {}),
     },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
@@ -235,7 +258,7 @@ export const mockPay = asyncHandler(async (req, res) => {
 });
 
 // Shared post-payment side effects
-const finalizeSuccess = async (payment, booking) => {
+export const finalizeSuccess = async (payment, booking) => {
   booking.paymentStatus = "online";
   await booking.save();
 

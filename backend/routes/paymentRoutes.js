@@ -9,8 +9,12 @@ import {
   getMyPayments,
   getProviderPayments,
 } from "../controllers/paymentController.js";
+import { razorpayWebhook } from "../controllers/webhookController.js";
 
 const router = Router();
+
+// Server-to-server webhook — public (authenticates via HMAC signature)
+router.post("/webhook", razorpayWebhook);
 
 router.use(protect);
 

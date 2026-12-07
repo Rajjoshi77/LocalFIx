@@ -56,6 +56,9 @@ const providerSchema = new mongoose.Schema(
       },
     },
     serviceArea: { type: String, default: "Ahmedabad" },
+    // Razorpay Route linked-account id (acc_xxx) — when set, the provider's
+    // share is transferred DIRECTLY to their bank at payment time.
+    razorpayAccountId: { type: String, trim: true, default: "" },
     availability: {
       days: {
         type: [Number], // 0=Sun ... 6=Sat

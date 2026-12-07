@@ -44,6 +44,10 @@ const paymentSchema = new mongoose.Schema(
     razorpayOrderId: { type: String, index: true },
     razorpayPaymentId: { type: String },
     razorpaySignature: { type: String },
+    // Razorpay Route: provider paid directly to their linked bank account
+    routeTransfer: { type: Boolean, default: false },
+    razorpayTransferIds: { type: [String], default: [] },
+    settledTransfers: { type: [String], default: [] },
 
     paidAt: { type: Date },
     receiptSent: { type: Boolean, default: false },

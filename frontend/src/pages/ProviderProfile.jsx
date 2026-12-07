@@ -34,6 +34,7 @@ export default function ProviderProfile() {
           startingPrice: p.startingPrice ?? 299,
           serviceRadius: p.serviceRadius ?? 10,
           serviceArea: p.serviceArea || "Ahmedabad",
+          razorpayAccountId: p.razorpayAccountId || "",
           categories: p.categories?.map((c) => c._id) || [],
           days: p.availability?.days || [1, 2, 3, 4, 5, 6],
           startTime: p.availability?.startTime || "09:00",
@@ -77,6 +78,7 @@ export default function ProviderProfile() {
         startingPrice: Number(form.startingPrice) || 0,
         serviceRadius: Number(form.serviceRadius) || 10,
         serviceArea: form.serviceArea,
+        razorpayAccountId: form.razorpayAccountId,
         categories: form.categories,
         coordinates: [Number(form.lng), Number(form.lat)],
         availability: {
@@ -265,6 +267,19 @@ export default function ProviderProfile() {
               onChange={(e) => set("serviceArea", e.target.value)}
               className={inputCls}
             />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Razorpay linked-account ID (direct payouts)</label>
+            <input
+              value={form.razorpayAccountId}
+              onChange={(e) => set("razorpayAccountId", e.target.value.trim())}
+              className={inputCls}
+              placeholder="acc_xxxxxxxxxxxx (optional)"
+            />
+            <p className="text-[11px] text-zinc-400 mt-1">
+              Paste the linked-account ID from your Razorpay Route dashboard. When set, your
+              85% share is transferred straight to your bank on every online payment.
+            </p>
           </div>
           <div>
             <label className={labelCls}>Longitude</label>

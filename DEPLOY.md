@@ -69,6 +69,33 @@ photos must live in Cloudinary.
 
 ---
 
+## 4b. Razorpay — real payments, webhooks & direct-to-provider payouts
+
+**Keys** (Render env): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` — test keys first,
+then live keys after KYC. Adding keys automatically switches the app from sandbox
+to real Razorpay Checkout (UPI/cards/netbanking).
+
+**Webhook (bulletproof reconciliation — required):**
+1. dashboard.razorpay.com → Settings → Webhooks → Add:
+   - URL: `https://<your-api>.onrender.com/api/payments/webhook`
+   - Secret: generate a random string → also set it as `RAZORPAY_WEBHOOK_SECRET` on Render
+   - Events: `payment.captured`, `payment.failed`, `transfer.settled`
+2. Redeploy. Now even if a customer's browser dies after paying, the webhook
+   records the payment server-side (HMAC-verified, idempotent).
+
+**Direct-to-provider payouts (Razorpay Route):**
+Route moves each provider's 85% share straight into THEIR bank account at
+payment time; the platform keeps 15%. Requires a registered business on
+Razorpay (individual accounts can accept payments but not use Route).
+1. Razorpay dashboard → Route → enable + complete linked-account KYC per provider
+2. Copy each provider's linked-account ID (`acc_...`)
+3. Provider pastes it in their LocalFix Profile → "Razorpay linked-account ID"
+4. Render env: `RAZORPAY_ROUTE_ENABLED=1` → redeploy
+
+Providers WITHOUT a linked ID keep working in platform-collect mode: the full
+amount lands in your account and their share is recorded in the ledger for
+manual settlement.
+
 ## 5. Seed real categories (production data)
 
 From your machine, pointed at Atlas:

@@ -58,7 +58,15 @@ app.use(
 );
 
 // ── Body parsing ─────────────────────────────────────────────────
-app.use(express.json({ limit: "1mb" }));
+app.use(
+  express.json({
+    limit: "1mb",
+    // Keep the raw body for Razorpay webhook HMAC verification
+    verify: (req, _res, buf) => {
+      if (req.originalUrl?.includes("/api/payments/webhook")) req.rawBody = buf;
+    },
+  })
+);
 app.use(cookieParser());
 
 // ── NoSQL injection sanitizer (strips $ / dotted keys) ───────────

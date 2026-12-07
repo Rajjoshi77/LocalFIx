@@ -108,9 +108,12 @@ export const updateMyProfile = asyncHandler(async (req, res) => {
     "serviceRadius",
     "serviceArea",
     "availability",
+    "razorpayAccountId",
   ];
   for (const key of allowed) {
-    if (req.body[key] !== undefined) provider[key] = req.body[key];
+    if (req.body[key] !== undefined) {
+      provider[key] = String(req.body[key] || "").trim();
+    }
   }
 
   if (req.body.categories !== undefined) {
