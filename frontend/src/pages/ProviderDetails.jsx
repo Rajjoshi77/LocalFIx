@@ -64,9 +64,19 @@ export default function ProviderDetails() {
         <div className="flex-1 min-w-[240px]">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-3xl font-display font-medium tracking-tight text-zinc-900">{provider.businessName}</h1>
+            {provider.verification?.idDoc?.status === "verified" && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold border border-emerald-200">
+                🆔 ID Verified
+              </span>
+            )}
+            {provider.userId?.emailVerified && (
+              <span className="px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-xs font-medium">
+                ✉ Email verified
+              </span>
+            )}
             {provider.isVerified && (
               <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-medium">
-                ✔ Verified
+                ✔ Platform approved
               </span>
             )}
             <span
@@ -135,11 +145,21 @@ export default function ProviderDetails() {
           <div className="space-y-4">
             {reviews.map((r) => (
               <div key={r._id} className="border-b border-zinc-100 last:border-0 pb-4 last:pb-0">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <Stars rating={r.rating} />
                   <span className="text-sm font-medium text-zinc-700">
                     {r.customerId?.name || "Customer"}
                   </span>
+                  {r.verified !== false && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">
+                      ✓ Verified booking
+                    </span>
+                  )}
+                  {r.jobCategory && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-zinc-50 text-zinc-500 border border-zinc-200">
+                      {r.jobCategory}
+                    </span>
+                  )}
                   <span className="text-xs text-zinc-400">
                     {new Date(r.createdAt).toLocaleDateString()}
                   </span>

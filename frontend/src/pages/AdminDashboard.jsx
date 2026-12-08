@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 
-const TABS = ["Overview", "Bookings", "Users", "Providers", "Categories"];
+const TABS = ["Overview", "Bookings", "Users", "Providers", "Categories", "Verifications"];
 
 const STAT_CARDS = [
   { key: "totalCustomers", label: "Customers", icon: "🏠" },
@@ -31,6 +31,7 @@ export default function AdminDashboard() {
   const [recentBookings, setRecentBookings] = useState([]);
   const [users, setUsers] = useState([]);
   const [providers, setProviders] = useState([]);
+  const [verifs, setVerifs] = useState([]);
   const [categories, setCategories] = useState([]);
   const [newCategory, setNewCategory] = useState({ name: "", description: "", icon: "" });
   const [allBookings, setAllBookings] = useState([]);
@@ -67,6 +68,11 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (tab === "Users") loadUsers().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Providers") loadProviders().catch((err) => setError(getErrorMessage(err)));
+    if (tab === "Verifications")
+      api
+        .get("/admin/verifications")
+        .then((res) => setVerifs(res.data.providers))
+        .catch((err) => setError(getErrorMessage(err)));
     if (tab === "Categories") loadCategories().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Bookings") loadBookings().catch((err) => setError(getErrorMessage(err)));
   }, [tab]);
@@ -91,6 +97,17 @@ export default function AdminDashboard() {
     try {
       await api.patch(`/admin/users/${user._id}/block`, { isBlocked: !user.isBlocked });
       loadUsers();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  };
+
+  const reviewId = async (providerId, decision) => {
+    setError("");
+    try {
+      await api.patch(`/admin/verifications/${providerId}`, { decision });
+      setVerifs((v) => v.filter((x) => x._id !== providerId));
+      loadProviders();
     } catch (err) {
       setError(getErrorMessage(err));
     }
@@ -431,6 +448,53 @@ export default function AdminDashboard() {
             </table>
           </div>
         </div>
+      )}
+
+            {tab === "Verifications" && (
+        <Reveal className="mt-6 space-y-3">
+          {verifs.length === 0 ? (
+            <p className="text-sm text-zinc-500 bg-white rounded-xl border border-zinc-200 p-6 text-center">
+              No pending ID verifications. 🎉
+            </p>
+          ) : (
+            verifs.map((v) => (
+              <div key={v._id} className="bg-white rounded-xl border border-zinc-200 p-4 flex items-center gap-4 flex-wrap">
+                <div className="min-w-[180px]">
+                  <p className="font-semibold text-zinc-900 text-sm">{v.businessName}</p>
+                  <p className="text-xs text-zinc-500">{v.userId?.name} · {v.userId?.email}</p>
+                  <p className="text-xs text-zinc-400">{v.serviceArea}</p>
+                </div>
+                <span className="text-xs px-2 py-1 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
+                  {v.verification?.idDoc?.docType?.replace("_", " ")} · {v.verification?.idDoc?.maskedId}
+                </span>
+                {v.verification?.idDoc?.url && (
+                  <a
+                    href={v.verification.idDoc.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs text-brand-600 hover:underline"
+                  >
+                    View document ↗
+                  </a>
+                )}
+                <div className="ml-auto flex gap-2">
+                  <button
+                    onClick={() => reviewId(v._id, "verified")}
+                    className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium"
+                  >
+                    ✓ Verify ID
+                  </button>
+                  <button
+                    onClick={() => reviewId(v._id, "rejected")}
+                    className="px-3 py-1.5 rounded-full border border-red-300 text-red-600 text-xs font-medium hover:bg-red-50"
+                  >
+                    ✕ Reject
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </Reveal>
       )}
 
       {tab === "Categories" && (

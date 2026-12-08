@@ -17,8 +17,16 @@ export default function ProviderProfile() {
   const [message, setMessage] = useState(null); // {type: 'ok'|'err', text}
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [idVerif, setIdVerif] = useState(null);
+  const [uploadingId, setUploadingId] = useState(false);
+  const [idType, setIdType] = useState("aadhaar");
+  const [idLast4, setIdLast4] = useState("");
+
+  const loadIdVerif = () =>
+    api.get("/providers/me/verify-id").then(({ data }) => setIdVerif(data)).catch(() => {});
 
   useEffect(() => {
+    loadIdVerif();
     api.get("/services").then((res) => setCategories(res.data.categories));
   }, []);
 
@@ -117,6 +125,27 @@ export default function ProviderProfile() {
     }
   };
 
+  const handleIdUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setMessage(null);
+    setUploadingId(true);
+    try {
+      const fd = new FormData();
+      fd.append("idDoc", file);
+      fd.append("docType", idType);
+      fd.append("idLast4", idLast4);
+      await api.post("/providers/me/verify-id", fd);
+      await loadIdVerif();
+      setMessage({ type: "ok", text: "ID submitted for verification" });
+    } catch (err) {
+      setMessage({ type: "err", text: getErrorMessage(err) });
+    } finally {
+      setUploadingId(false);
+      e.target.value = "";
+    }
+  };
+
   const statusBadge = {
     approved: "bg-green-100 text-green-700 border-green-200",
     rejected: "bg-red-100 text-red-700 border-red-200",
@@ -136,6 +165,81 @@ export default function ProviderProfile() {
         <span className={`px-3 py-1.5 rounded-full border text-sm font-medium capitalize ${statusBadge}`}>
           Verification: {providerProfile?.verificationStatus}
         </span>
+      </div>
+
+      {/* ── Trust: ID verification ── */}
+      <div className="mt-4 bg-white rounded-xl border border-zinc-200 p-5">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <p className="text-[11px] font-mono uppercase tracking-widest text-brand-600">Trust & verification</p>
+            <h3 className="font-semibold text-zinc-900 mt-0.5">Government ID verification</h3>
+          </div>
+          {idVerif && (
+            <span
+              className={`text-xs px-3 py-1.5 rounded-full font-medium border ${
+                idVerif.idDoc.status === "verified"
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : idVerif.idDoc.status === "pending"
+                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                  : idVerif.idDoc.status === "rejected"
+                  ? "bg-red-50 text-red-700 border-red-200"
+                  : "bg-zinc-50 text-zinc-500 border-zinc-200"
+              }`}
+            >
+              {idVerif.idDoc.status === "verified"
+                ? "🆔 ID Verified"
+                : idVerif.idDoc.status === "pending"
+                ? "⏳ Under review"
+                : idVerif.idDoc.status === "rejected"
+                ? "❌ Rejected — resubmit"
+                : "Not submitted"}
+            </span>
+          )}
+        </div>
+
+        {idVerif?.idDoc?.status !== "verified" ? (
+          <div className="mt-4 grid sm:grid-cols-3 gap-3">
+            <div>
+              <label className="text-xs font-medium text-zinc-600 mb-1 block">Document type</label>
+              <select value={idType} onChange={(e) => setIdType(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm">
+                <option value="aadhaar">Aadhaar</option>
+                <option value="pan">PAN card</option>
+                <option value="driving_licence">Driving licence</option>
+                <option value="voter_id">Voter ID</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-zinc-600 mb-1 block">Last 4 digits</label>
+              <input
+                value={idLast4}
+                onChange={(e) => setIdLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                placeholder="e.g. 4821"
+                maxLength={4}
+                className="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-zinc-600 mb-1 block">ID photo</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleIdUpload}
+                disabled={uploadingId}
+                className="w-full text-xs file:mr-2 file:px-3 file:py-2 file:rounded-full file:border-0 file:bg-brand-600 file:text-white file:text-xs disabled:opacity-60"
+              />
+            </div>
+            {idVerif?.idDoc?.maskedId && (
+              <p className="sm:col-span-3 text-[11px] text-zinc-400">
+                Submitted: {idVerif.idDoc.maskedId} ({idVerif.idDoc.docType}) — status: {idVerif.idDoc.status}
+                {idVerif.idDoc.note ? ` · ${idVerif.idDoc.note}` : ""}
+              </p>
+            )}
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+            🆔 Your {idVerif.idDoc.docType.replace("_", " ")} ({idVerif.idDoc.maskedId}) is verified. Customers see the ID-Verified badge on your profile.
+          </p>
+        )}
       </div>
 
       {message && (

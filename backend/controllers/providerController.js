@@ -202,7 +202,7 @@ export const searchProviders = asyncHandler(async (req, res) => {
 
   const providers = await Provider.find(query)
     .populate("categories", "name slug icon")
-    .populate("userId", "name")
+    .populate("userId", "name emailVerified")
     .limit(50)
     .lean();
 
@@ -239,7 +239,7 @@ export const searchProviders = asyncHandler(async (req, res) => {
 export const getPublicProfile = asyncHandler(async (req, res) => {
   const provider = await Provider.findById(req.params.id)
     .populate("categories", "name slug icon")
-    .populate("userId", "name");
+    .populate("userId", "name emailVerified");
 
   if (!provider) throw new ApiError(404, "Provider not found");
 
@@ -250,4 +250,55 @@ export const getPublicProfile = asyncHandler(async (req, res) => {
   }
 
   res.json({ success: true, provider });
+});
+
+// POST /api/providers/me/verify-id - provider submits a government ID for review
+// (multipart: idDoc file + docType + idLast4)
+export const submitIdVerification = asyncHandler(async (req, res) => {
+  const provider = await Provider.findOne({ userId: req.user._id });
+  if (!provider) throw new ApiError(404, "Provider profile not found");
+  if (!req.file) throw new ApiError(400, "Please upload a photo of your ID");
+  const { docType, idLast4 } = req.body;
+  if (!["aadhaar", "pan", "driving_licence", "voter_id"].includes(docType)) {
+    throw new ApiError(400, "Invalid document type");
+  }
+  const last4 = String(idLast4 || "").replace(/\D/g, "").slice(-4);
+  if (last4.length !== 4) throw new ApiError(400, "Enter the last 4 digits of the ID");
+
+  const url = await saveUpload(req.file);
+  provider.verification = provider.verification || {};
+  provider.verification.idDoc = {
+    url,
+    docType,
+    maskedId: `XXXX XXXX ${last4}`,
+    status: "pending",
+    note: "",
+    reviewedAt: undefined,
+  };
+  await provider.save();
+
+  res.json({
+    success: true,
+    message: "ID submitted — our team reviews it within 24 hours.",
+    verification: { status: "pending", docType, maskedId: provider.verification.idDoc.maskedId },
+  });
+});
+
+// GET /api/providers/me/verify-id - provider checks their verification status
+export const getIdVerification = asyncHandler(async (req, res) => {
+  const provider = await Provider.findOne({ userId: req.user._id }).select("verification isVerified verificationStatus");
+  if (!provider) throw new ApiError(404, "Provider profile not found");
+  const doc = provider.verification?.idDoc || {};
+  res.json({
+    success: true,
+    isVerified: provider.isVerified,
+    accountStatus: provider.verificationStatus,
+    idDoc: {
+      status: doc.status || "none",
+      docType: doc.docType || "",
+      maskedId: doc.maskedId || "",
+      note: doc.note || "",
+      reviewedAt: doc.reviewedAt,
+    },
+  });
 });

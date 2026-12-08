@@ -26,7 +26,7 @@ export const createReview = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Rating must be an integer between 1 and 5");
   }
 
-  const booking = await Booking.findById(bookingId);
+  const booking = await Booking.findById(bookingId).populate("categoryId", "name");
   if (!booking) throw new ApiError(404, "Booking not found");
 
   if (String(booking.customerId) !== String(req.user._id)) {
@@ -47,6 +47,8 @@ export const createReview = asyncHandler(async (req, res) => {
     bookingId,
     rating: Number(rating),
     comment: comment || "",
+    verified: true,
+    jobCategory: booking.categoryId?.name || "",
   });
 
   // Booking moves to 'reviewed'

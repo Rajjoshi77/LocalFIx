@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { protect, authorize } from "../middleware/auth.js";
 import {
+  getVerifications,
+  reviewIdVerification,
   getDashboard,
   getUsers,
   setUserBlocked,
@@ -22,6 +24,8 @@ router.get("/bookings", getBookings);
 router.patch("/bookings/:id/cancel", cancelBooking);
 router.patch("/users/:id/block", setUserBlocked);
 router.get("/providers", getProviders);
+router.get("/verifications", getVerifications);
+router.patch("/verifications/:id", reviewIdVerification);
 router.patch("/providers/:id/verify", verifyProvider);
 router.post("/categories", createCategory);
 router.delete("/categories/:id", deleteCategory);

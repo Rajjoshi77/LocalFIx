@@ -75,6 +75,17 @@ const providerSchema = new mongoose.Schema(
       enum: ["pending", "approved", "rejected"],
       default: "pending",
     },
+    // Trust layer: government-ID verification (Aadhaar / PAN / DL / Voter ID)
+    verification: {
+      idDoc: {
+        url: { type: String, default: "" },
+        docType: { type: String, enum: ["aadhaar", "pan", "driving_licence", "voter_id", ""], default: "" },
+        maskedId: { type: String, default: "" }, // e.g. XXXX XXXX 1234
+        status: { type: String, enum: ["none", "pending", "verified", "rejected"], default: "none" },
+        note: { type: String, default: "" },
+        reviewedAt: { type: Date },
+      },
+    },
     averageRating: { type: Number, default: 0, min: 0, max: 5 },
     reviewCount: { type: Number, default: 0 },
     totalJobs: { type: Number, default: 0 },

@@ -11,6 +11,8 @@ const Stars = ({ rating }) => (
 export default function ProviderCard({ provider }) {
   const p = provider;
   const category = p.categories?.[0];
+  const idVerified = p.verification?.idDoc?.status === "verified";
+  const emailVerified = !!p.userId?.emailVerified;
 
   return (
     <div className="bg-white rounded-xl border border-zinc-200 p-5 hover:border-brand-400 hover:shadow-md transition-all flex flex-col">
@@ -28,6 +30,23 @@ export default function ProviderCard({ provider }) {
             {category?.name || "Service"}
             {p.userId?.name ? ` · ${p.userId.name}` : ""}
           </p>
+          <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+            {idVerified && (
+              <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">
+                🆔 ID Verified
+              </span>
+            )}
+            {emailVerified && (
+              <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 font-medium">
+                ✉ Verified
+              </span>
+            )}
+            {(p.totalJobs || 0) >= 10 && (
+              <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium">
+                🏅 {p.totalJobs}+ jobs
+              </span>
+            )}
+          </div>
         </div>
         {p.availability?.isAvailable && (
           <span className="ml-auto shrink-0 px-2 py-1 rounded-full bg-green-100 text-green-700 text-xs font-medium">

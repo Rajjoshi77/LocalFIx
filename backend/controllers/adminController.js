@@ -234,3 +234,47 @@ export const deleteCategory = asyncHandler(async (req, res) => {
   await category.save();
   res.json({ success: true, message: `Category '${category.name}' deactivated` });
 });
+
+// GET /api/admin/verifications - pending ID-verification queue
+export const getVerifications = asyncHandler(async (req, res) => {
+  const providers = await Provider.find({ "verification.idDoc.status": "pending" })
+    .populate("userId", "name email")
+    .sort({ createdAt: 1 });
+  res.json({ success: true, providers });
+});
+
+// PATCH /api/admin/verifications/:providerId - approve/reject a submitted ID
+export const reviewIdVerification = asyncHandler(async (req, res) => {
+  const { decision, note } = req.body;
+  if (!["verified", "rejected"].includes(decision)) {
+    throw new ApiError(400, "decision must be verified or rejected");
+  }
+  const provider = await Provider.findById(req.params.id);
+  if (!provider) throw new ApiError(404, "Provider not found");
+  if (provider.verification?.idDoc?.status !== "pending") {
+    throw new ApiError(400, "No pending ID verification for this provider");
+  }
+
+  provider.verification.idDoc.status = decision;
+  provider.verification.idDoc.note = note || "";
+  provider.verification.idDoc.reviewedAt = new Date();
+  if (decision === "verified") {
+    // ID verification implies platform trust
+    provider.isVerified = true;
+    if (provider.verificationStatus !== "approved") provider.verificationStatus = "approved";
+  }
+  await provider.save();
+
+  await Notification.create({
+    userId: provider.userId,
+    type: "general",
+    title: decision === "verified" ? "✅ ID verified" : "ID verification rejected",
+    message:
+      decision === "verified"
+        ? "Your government ID is verified. Your profile now shows the ID-Verified badge."
+        : `Your ID could not be verified.${note ? " Reason: " + note : ""} Please resubmit a clearer photo.`,
+    link: "/provider/profile",
+  });
+
+  res.json({ success: true, provider });
+});
