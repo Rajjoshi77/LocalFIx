@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-const CENTER = "lat=23.0225&lng=72.5714&area=Ahmedabad";
+const CENTER = ""; // links omit location — search page picks the user's city
 
 const SERVICES = [
   { name: "Electrician", slug: "electrician" },
@@ -34,7 +34,7 @@ export default function Footer() {
             {SERVICES.map((s) => (
               <li key={s.slug}>
                 <Link
-                  to={`/search?category=${s.slug}&${CENTER}`}
+                  to={`/search?category=${s.slug}${CENTER ? "&" + CENTER : ""}`}
                   className="hover:text-brand-300 transition-colors"
                 >
                   {s.name}
@@ -65,7 +65,7 @@ export default function Footer() {
           </ul>
           <h4 className="font-semibold text-white mt-6 mb-3">Contact</h4>
           <ul className="space-y-2">
-            <li>Ahmedabad, Gujarat</li>
+            <li>Serving 20+ cities across India 🇮🇳</li>
             <li>
               <a
                 href="mailto:support@localfix.example"

@@ -198,7 +198,7 @@ export default function Booking() {
             value={form.address}
             onChange={(e) => setForm({ ...form, address: e.target.value })}
             className={inputCls}
-            placeholder="Flat 302, Sunrise Apartments, Navrangpura, Ahmedabad"
+            placeholder="Flat 302, Sunrise Apartments, Your Street, City"
             maxLength={200}
           />
         </div>

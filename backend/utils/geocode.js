@@ -16,14 +16,15 @@ const haversineKm = (lat1, lng1, lat2, lng2) => {
 const cache = new Map(); // simple TTL cache to stay polite to Nominatim
 const TTL = 1000 * 60 * 60 * 24; // 24h
 
-export const geocodeAddress = async (address, city = "Ahmedabad") => {
+export const geocodeAddress = async (address, city = "") => {
   const key = `${address}|${city}`.toLowerCase();
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL) return hit.value;
 
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
-      `${address}, ${city}, India`
+    const q = [address, city, "India"].filter(Boolean).join(", ");
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=in&q=${encodeURIComponent(
+      q
     )}`;
     const res = await fetch(url, {
       headers: { "User-Agent": "LocalFix/1.0 (localfix-demo-app)" },

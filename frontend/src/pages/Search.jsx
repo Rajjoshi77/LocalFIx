@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api";
 import Reveal from "../components/Reveal.jsx";
 import ProviderCard from "../components/ProviderCard";
-import { AREAS, getPosition, reverseGeocode } from "../utils/locations.js";
+import { AREAS, getPosition, reverseGeocode, loadCity, saveCity } from "../utils/locations.js";
 
 export default function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -14,9 +14,10 @@ export default function Search() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const category = searchParams.get("category") || "";
-  const lat = searchParams.get("lat") || AREAS[0].lat;
-  const lng = searchParams.get("lng") || AREAS[0].lng;
-  const areaName = searchParams.get("area") || AREAS[0].name;
+  const saved = loadCity();
+  const lat = searchParams.get("lat") || saved?.lat || AREAS[0].lat;
+  const lng = searchParams.get("lng") || saved?.lng || AREAS[0].lng;
+  const areaName = searchParams.get("area") || saved?.name || AREAS[0].name;
   const radius = searchParams.get("radius") || "10";
   const minRating = searchParams.get("minRating") || "";
   const maxPrice = searchParams.get("maxPrice") || "";
@@ -80,6 +81,7 @@ export default function Search() {
       const { name, matchedArea } = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
       setGeoStatus("");
       setDetected(name);
+      saveCity({ name, lat: matchedArea ? matchedArea.lat : lat, lng: matchedArea ? matchedArea.lng : lng });
       setParams({
         lat: matchedArea ? matchedArea.lat : lat,
         lng: matchedArea ? matchedArea.lng : lng,
@@ -116,6 +118,7 @@ export default function Search() {
             onChange={(e) => {
               const [nlat, nlng] = e.target.value.split(",");
               const area = AREAS.find((a) => a.lat == nlat && a.lng == nlng);
+              if (area) saveCity({ name: area.name, lat: area.lat, lng: area.lng });
               setParams({ lat: nlat, lng: nlng, area: area?.name || "Custom" });
             }}
             className={selectCls}

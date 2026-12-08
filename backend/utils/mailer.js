@@ -90,7 +90,7 @@ const layout = (title, body) => `
       ${body}
     </div>
     <div style="padding:16px 28px;border-top:1px solid #f4f4f5;color:#a1a1aa;font-size:12px">
-      LocalFix · Trusted home services in Ahmedabad
+      LocalFix · Trusted home services across India
     </div>
   </div>
 </div>`;

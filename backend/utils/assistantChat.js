@@ -111,7 +111,7 @@ const servicesList = async () => {
   const cats = await Category.find({ isActive: true }).select("name description");
   const lines = cats.map((c) => `• ${c.name}${c.description ? ` — ${c.description}` : ""}`);
   return {
-    reply: `Here's everything on LocalFix in Ahmedabad:\n${lines.join("\n")}\n\nTell me what's broken or what you need — for example "my AC is not cooling" — and I'll point you to the right professionals.`,
+    reply: `Here's everything on LocalFix across India:\n${lines.join("\n")}\n\nTell me what's broken or what you need — for example "my AC is not cooling" — and I'll point you to the right professionals.`,
     suggestions: ["My AC is not cooling", "There's a water leak", "How do I book?"],
     action: { label: "🔍 Browse services", to: "/search" },
   };

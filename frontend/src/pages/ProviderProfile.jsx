@@ -33,7 +33,7 @@ export default function ProviderProfile() {
           experience: p.experience ?? 0,
           startingPrice: p.startingPrice ?? 299,
           serviceRadius: p.serviceRadius ?? 10,
-          serviceArea: p.serviceArea || "Ahmedabad",
+          serviceArea: p.serviceArea || "",
           razorpayAccountId: p.razorpayAccountId || "",
           categories: p.categories?.map((c) => c._id) || [],
           days: p.availability?.days || [1, 2, 3, 4, 5, 6],

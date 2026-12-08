@@ -9,7 +9,18 @@ import Review from "../models/Review.js";
 
 const DEMO_PASSWORD = "password123";
 
-// [lng, lat] coordinates around Ahmedabad
+// Demo providers across India — Ahmedabad home base + major metros
+const metroProviders = [
+  { name: "Vikram Malhotra", email: "vikram@demo.localfix", business: "Delhi Voltage Experts", cats: ["Electrician"], exp: 9, price: 299, area: "New Delhi", coords: [77.209, 28.6139], rating: 4.7, count: 31, desc: "MCB upgrades, inverter wiring and emergency electrical repairs across the capital." },
+  { name: "Sana Qureshi", email: "sana@demo.localfix", business: "Mumbai AquaFix Plumbing", cats: ["Plumber"], exp: 7, price: 349, area: "Mumbai", coords: [72.8777, 19.076], rating: 4.8, count: 44, desc: "Leak detection, bathroom renovation plumbing and high-rise pipe repairs." },
+  { name: "Arjun Reddy", email: "arjun@demo.localfix", business: "Hyderabad CoolZone AC", cats: ["AC Repair"], exp: 11, price: 499, area: "Hyderabad", coords: [78.4867, 17.385], rating: 4.9, count: 58, desc: "Split AC installation, gas top-up and annual maintenance for homes and offices." },
+  { name: "Meera Nair", email: "meera@demo.localfix", business: "Bengaluru SparkleClean", cats: ["Home Cleaning"], exp: 5, price: 799, area: "Bengaluru", coords: [77.5946, 12.9716], rating: 4.9, count: 71, desc: "Deep cleaning, move-in/move-out cleaning and sofa shampooing with trained staff." },
+  { name: "Tanmay Deshmukh", email: "tanmay@demo.localfix", business: "Pune Prime Carpentry", cats: ["Carpenter"], exp: 10, price: 399, area: "Pune", coords: [73.8567, 18.5204], rating: 4.6, count: 39, desc: "Modular kitchens, wardrobe fitting and furniture repair with premium finishes." },
+  { name: "Kavita Sharma", email: "kavita@demo.localfix", business: "Jaipur Royal Painters", cats: ["Painting"], exp: 8, price: 999, area: "Jaipur", coords: [75.7873, 26.9124], rating: 4.7, count: 33, desc: "Royale play textures, exterior weather-coat and full-home repainting." },
+  { name: "Suresh Iyer", email: "sureshiyer@demo.localfix", business: "Chennai CircuitCare", cats: ["Electrician"], exp: 6, price: 279, area: "Chennai", coords: [80.2707, 13.0827], rating: 4.5, count: 26, desc: "Wiring checks, stabilizer setup and monsoon-safe electrical inspections." },
+  { name: "Rohan Das", email: "rohan@demo.localfix", business: "Kolkata PipeWorks", cats: ["Plumber"], exp: 4, price: 249, area: "Kolkata", coords: [88.3639, 22.5726], rating: 4.4, count: 18, desc: "Old-building pipe replacement, tank cleaning and 24/7 emergency plumbing." },
+];
+
 const demoProviders = [
   { name: "Ramesh Patel", email: "ramesh@demo.localfix", business: "Ramesh Electrical Services", cats: ["Electrician"], exp: 8, price: 249, area: "Navrangpura", coords: [72.559, 23.0362], rating: 4.8, count: 42, desc: "Wiring, fans, switchboards and appliance repairs with 1-year service warranty." },
   { name: "Kiran Solanki", email: "kiran@demo.localfix", business: "Kiran Electric Works", cats: ["Electrician"], exp: 5, price: 199, area: "Satellite", coords: [72.5099, 23.0276], rating: 4.5, count: 27, desc: "Quick electrical fixes, inverter installation and emergency call-outs." },
@@ -20,6 +31,7 @@ const demoProviders = [
   { name: "Suresh Vaghela", email: "suresh@demo.localfix", business: "Suresh Woodwork & Furniture", cats: ["Carpenter"], exp: 12, price: 299, area: "Paldi", coords: [72.5776, 23.0204], rating: 4.6, count: 38, desc: "Custom furniture, wardrobe repair, door hinges and modular woodwork." },
   { name: "Mahesh Prajapati", email: "mahesh@demo.localfix", business: "Sparkle Home Cleaning", cats: ["Home Cleaning"], exp: 2, price: 499, area: "Thaltej", coords: [72.5093, 23.0453], rating: 4.3, count: 19, desc: "Deep home cleaning, bathroom, kitchen and sofa cleaning with professional team." },
   { name: "Vinod Rabari", email: "vinod@demo.localfix", business: "Vinod Painting Studio", cats: ["Painting"], exp: 7, price: 899, area: "Navrangpura", coords: [72.559, 23.0362], rating: 4.5, count: 25, desc: "Interior and exterior painting, putty, polish and texture finishes." },
+  ...metroProviders,
 ];
 
 const CUSTOMER_POOL = [
@@ -173,7 +185,7 @@ const run = async () => {
         categoryId: provider.categories[0],
         serviceDate: new Date(Date.now() - (i + 2) * 7 * 24 * 3600 * 1000),
         timeSlot: "10:00-11:00",
-        address: `${provider.serviceArea}, Ahmedabad`,
+        address: provider.serviceArea,
         problemDescription: "Demo service booking",
         estimatedPrice: provider.startingPrice,
         status: "completed",

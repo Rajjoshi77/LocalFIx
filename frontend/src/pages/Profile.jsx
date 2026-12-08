@@ -13,7 +13,7 @@ export default function Profile() {
 
   const shareReferral = () => {
     const link = `${window.location.origin}/register?ref=${referral?.code || ""}`;
-    const text = `Get trusted home service pros in Ahmedabad with LocalFix! Sign up with my code ${referral?.code} and we both get ₹100 wallet credit: ${link}`;
+    const text = `Get trusted home service pros anywhere in India with LocalFix! Sign up with my code ${referral?.code} and we both get ₹100 wallet credit: ${link}`;
     if (navigator.share) {
       navigator.share({ title: "LocalFix referral", text }).catch(() => {});
     } else {

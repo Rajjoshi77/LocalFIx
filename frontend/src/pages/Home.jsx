@@ -4,7 +4,12 @@ import api from "../services/api";
 import ProviderCard from "../components/ProviderCard.jsx";
 import Reveal from "../components/Reveal.jsx";
 import Button from "../components/Button.jsx";
-import { findArea } from "../utils/locations.js";
+import {
+  findArea,
+  resolveCityText,
+  getSmartLocation,
+  saveCity,
+} from "../utils/locations.js";
 
 const CATEGORY_ICONS = {
   zap: "⚡",
@@ -25,7 +30,8 @@ const HOW_IT_WORKS = [
 export default function Home() {
   const [categories, setCategories] = useState([]);
   const [service, setService] = useState("");
-  const [location, setLocation] = useState("Ahmedabad");
+  const [city, setCity] = useState(null); // { name, lat, lng }
+  const [citySearchText, setCitySearchText] = useState("");
   const navigate = useNavigate();
   const [problem, setProblem] = useState("");
   const [suggesting, setSuggesting] = useState(false);
@@ -34,6 +40,9 @@ export default function Home() {
 
   // Scroll to a section when arriving with a hash (e.g. from another page)
   useEffect(() => {
+    getSmartLocation().then((c) => {
+      if (c) setCity(c);
+    });
     const hash = window.location.hash;
     if (hash) {
       setTimeout(() => {
@@ -71,17 +80,37 @@ export default function Home() {
     }
   };
 
-  const submitSearch = (e) => {
-    e.preventDefault();
-    const area =
-      findArea(location) || { lat: 23.0225, lng: 72.5714, name: location || "Ahmedabad" };
+  const goSearch = (cityObj, slug) => {
+    const c = cityObj || city;
+    if (!c) {
+      document.getElementById("categories")?.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
     const params = new URLSearchParams({
-      lat: String(area.lat),
-      lng: String(area.lng),
-      area: area.name,
+      lat: String(c.lat),
+      lng: String(c.lng),
+      area: c.name,
     });
-    if (service) params.set("category", service);
+    if (slug) params.set("category", slug);
     navigate(`/search?${params.toString()}`);
+  };
+
+  const submitSearch = async (e) => {
+    e.preventDefault();
+    const text = citySearchText;
+    if (!text.trim()) {
+      goSearch();
+      return;
+    }
+    const resolved =
+      (await resolveCityText(text)) ||
+      findArea(text) ||
+      (city || null);
+    if (!resolved) return;
+    const picked = { name: resolved.name, lat: resolved.lat, lng: resolved.lng };
+    saveCity(picked);
+    setCity(picked);
+    goSearch(picked);
   };
 
   return (
@@ -99,13 +128,13 @@ export default function Home() {
         <div className="relative max-w-6xl mx-auto px-4 py-24 md:py-28 text-center">
           <Reveal>
             <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/20 bg-white/10 backdrop-blur text-xs font-mono uppercase tracking-widest text-brand-300">
-              ⚡ Now live in Ahmedabad
+              🇮🇳 Now live across India
             </span>
           </Reveal>
 
           <Reveal delay={100}>
             <h1 className="mt-6 text-5xl md:text-7xl font-display font-medium leading-[1.05] tracking-tight">
-              Find Trusted Professionals
+              India's Trusted Professionals
               <br />
               <span className="text-brand-400">Near You</span>
             </h1>
@@ -114,7 +143,7 @@ export default function Home() {
           <Reveal delay={200}>
             <p className="mt-6 text-zinc-300 max-w-xl mx-auto text-lg leading-relaxed">
               Electricians, plumbers, AC technicians and more — verified, rated and
-              available when you need them.
+              available across India, when you need them.
             </p>
           </Reveal>
 
@@ -136,11 +165,17 @@ export default function Home() {
                 ))}
               </select>
               <input
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="Your location"
+                value={citySearchText}
+                onChange={(e) => setCitySearchText(e.target.value)}
+                placeholder={city ? `${city.name} — or type any city` : "Your city — Mumbai, Delhi, Patna…"}
+                list="lf-cities"
                 className="flex-1 px-5 py-3 rounded-full text-zinc-800 bg-zinc-50 focus:outline-none"
               />
+              <datalist id="lf-cities">
+                {["Mumbai", "Delhi", "Bengaluru", "Hyderabad", "Chennai", "Kolkata", "Pune", "Jaipur", "Surat", "Lucknow"].map((n) => (
+                  <option key={n} value={n} />
+                ))}
+              </datalist>
               <button
                 type="submit"
                 className="px-7 py-3 rounded-full bg-brand-600 hover:bg-brand-500 text-white font-medium active:scale-[0.97] transition-transform"
@@ -189,7 +224,7 @@ export default function Home() {
                   </span>
                 </div>
                 <Button
-                  to={`/search?category=${suggestion.slug}&lat=23.0225&lng=72.5714&area=Ahmedabad`}
+                  onClick={() => goSearch(city, suggestion.slug)}
                   size="sm"
                   className="ml-auto"
                 >
@@ -226,10 +261,10 @@ export default function Home() {
             : categories.map((c, i) => (
                 <Reveal key={c._id} delay={i * 80}>
                   <a
-                    href={`/search?category=${c.slug}&lat=23.0225&lng=72.5714&area=Ahmedabad`}
+                    href={`/search?category=${c.slug}`}
                     onClick={(e) => {
                       e.preventDefault();
-                      navigate(`/search?category=${c.slug}&lat=23.0225&lng=72.5714&area=Ahmedabad`);
+                      goSearch(city, c.slug);
                     }}
                     className="group relative overflow-hidden bg-zinc-900 rounded-2xl hover:shadow-xl hover:shadow-zinc-900/20 transition-all duration-300 h-52 block"
                   >

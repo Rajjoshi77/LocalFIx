@@ -36,11 +36,11 @@ const userSchema = new mongoose.Schema(
       default: "customer",
     },
     address: {
-      city: { type: String, default: "Ahmedabad" },
+      city: { type: String, default: "" },
       area: { type: String, default: "" },
       coordinates: {
         type: [Number], // [longitude, latitude]
-        default: [72.5714, 23.0225], // Ahmedabad center
+        default: [72.5714, 23.0225], // India (Gujarat center-ish) — users update via geolocation
       },
     },
     isBlocked: { type: Boolean, default: false },
