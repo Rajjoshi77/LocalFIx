@@ -5,6 +5,7 @@ import Footer from "./components/Footer.jsx";
 import ChatBot from "./components/ChatBot.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import Home from "./pages/Home.jsx";
+import SeoLanding from "./pages/SeoLanding.jsx";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
@@ -86,6 +87,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/:seoSlug" element={<SeoLanding />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

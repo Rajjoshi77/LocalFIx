@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Logo from "./Logo.jsx";
+import { SEO_CATEGORIES, SEO_CITIES } from "../data/seoData.js";
 
 const CENTER = ""; // links omit location — search page picks the user's city
 
@@ -10,6 +11,13 @@ const SERVICES = [
   { name: "Home Cleaning", slug: "home-cleaning" },
   { name: "Carpenter", slug: "carpenter" },
   { name: "Painting", slug: "painting" },
+];
+
+// Internal-link cloud for SEO — top metros × services
+const TOP_SEO = [
+  "electrician-in-mumbai", "plumber-in-delhi", "ac-repair-in-bengaluru", "home-cleaning-in-hyderabad",
+  "carpenter-in-pune", "painting-in-chennai", "electrician-in-delhi", "plumber-in-mumbai",
+  "ac-repair-in-kolkata", "home-cleaning-in-pune", "carpenter-in-jaipur", "painting-in-delhi",
 ];
 
 export default function Footer() {
@@ -87,6 +95,22 @@ export default function Footer() {
               </a>
             </li>
           </ul>
+        </div>
+      </div>
+      {/* Popular searches — internal links to SEO landing pages */}
+      <div className="border-t border-zinc-800">
+        <div className="max-w-6xl mx-auto px-4 py-6">
+          <p className="text-[10px] font-mono uppercase tracking-widest text-zinc-500 mb-3">
+            Popular searches
+          </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
+            {TOP_SEO.map((p) => (
+              <Link key={p} to={`/${p}`} className="text-zinc-500 hover:text-brand-300 transition-colors">
+                {p.split("-in-")[0].replace(/-/g, " ").replace(/\b\w/g, (m) => m.toUpperCase())}
+                {p.includes("-in-") && ` in ${p.split("-in-")[1].replace(/-/g, " ").replace(/\b\w/g, (m) => m.toUpperCase())}`}
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
       <div className="border-t border-zinc-800 py-4 text-center text-xs">
