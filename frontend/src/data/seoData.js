@@ -61,30 +61,31 @@ export const SEO_CATEGORIES = [
   },
 ];
 
-// A short local flavor line per city, used to make intro copy unique per page.
+// A short local flavor line + real localities per city — used for unique intro
+// copy and crawlable area keywords on each city page.
 export const CITY_VIBES = {
-  Mumbai: "from Colaba to Thane",
-  Delhi: "from Dwarka to Rohini",
-  Bengaluru: "from Indiranagar to Whitefield",
-  Hyderabad: "from Gachibowli to Banjara Hills",
-  Chennai: "from Adyar to Velachery",
-  Kolkata: "from Salt Lake to Behala",
-  Pune: "from Kothrud to Viman Nagar",
-  Ahmedabad: "from Navrangpura to Bopal",
-  Jaipur: "from Malviya Nagar to Vaishali Nagar",
-  Surat: "from Adajan to Vesu",
-  Lucknow: "from Gomti Nagar to Alambagh",
-  Indore: "from Vijay Nagar to Rajwada",
-  Nagpur: "from Dharampeth to Wardha Road",
-  Bhopal: "from MP Nagar to Kolar Road",
-  Patna: "from Boring Road to Danapur",
-  Kochi: "from Kakkanad to Fort Kochi",
-  Coimbatore: "from RS Puram to Saravanampatti",
-  Chandigarh: "from Sector 17 to Zirakpur",
-  Guwahati: "from Fancy Bazaar to Sixmile",
-  Bhubaneswar: "from Saheed Nagar to Patia",
-  Dehradun: "from Rajpur Road to Clement Town",
-  Visakhapatnam: "from MVP Colony to Gajuwaka",
+  Mumbai: { vibe: "from Colaba to Thane", areas: ["Colaba", "Bandra", "Andheri", "Powai", "Dadar", "Thane", "Vashi", "Borivali"] },
+  Delhi: { vibe: "from Dwarka to Rohini", areas: ["Dwarka", "Rohini", "Saket", "Karol Bagh", "Lajpat Nagar", "Mayur Vihar", "Pitampura", "Vasant Kunj"] },
+  Bengaluru: { vibe: "from Indiranagar to Whitefield", areas: ["Indiranagar", "Whitefield", "Koramangala", "HSR Layout", "Jayanagar", "Marathahalli", "BTM Layout", "Hebbal"] },
+  Hyderabad: { vibe: "from Gachibowli to Banjara Hills", areas: ["Gachibowli", "Banjara Hills", "Jubilee Hills", "Madhapur", "Kukatpally", "Secunderabad", "Ameerpet", "Kondapur"] },
+  Chennai: { vibe: "from Adyar to Velachery", areas: ["Adyar", "Velachery", "T Nagar", "Anna Nagar", "OMR", "Tambaram", "Mylapore", "Porur"] },
+  Kolkata: { vibe: "from Salt Lake to Behala", areas: ["Salt Lake", "Behala", "New Town", "Garia", "Dum Dum", "Howrah", "Ballygunge", "Alipore"] },
+  Pune: { vibe: "from Kothrud to Viman Nagar", areas: ["Kothrud", "Viman Nagar", "Baner", "Hadapsar", "Aundh", "Wakad", "Kharadi", "Hinjewadi"] },
+  Ahmedabad: { vibe: "from Navrangpura to Bopal", areas: ["Navrangpura", "Bopal", "Satellite", "Maninagar", "SG Highway", "Chandkheda", "Vastrapur", "Gota"] },
+  Jaipur: { vibe: "from Malviya Nagar to Vaishali Nagar", areas: ["Malviya Nagar", "Vaishali Nagar", "Mansarovar", "C-Scheme", "Jagatpura", "Vidhyadhar Nagar", "Ajmer Road"] },
+  Surat: { vibe: "from Adajan to Vesu", areas: ["Adajan", "Vesu", "Piplod", "Katargam", "Dumas Road", "Citylight", "Udhna", "Ring Road"] },
+  Lucknow: { vibe: "from Gomti Nagar to Alambagh", areas: ["Gomti Nagar", "Alambagh", "Hazratganj", "Indira Nagar", "Chinhat", "Mahanagar", "Ashiyana"] },
+  Indore: { vibe: "from Vijay Nagar to Rajwada", areas: ["Vijay Nagar", "Rajwada", "New Palasia", "Sudama Nagar", "Bhawarkuan", "Mahalaxmi Nagar", "Bicholi Mardana"] },
+  Nagpur: { vibe: "from Dharampeth to Wardha Road", areas: ["Dharampeth", "Wardha Road", "Sitabuldi", "Manish Nagar", "Trimurti Nagar", "Pratap Nagar", "Jaripatka"] },
+  Bhopal: { vibe: "from MP Nagar to Kolar Road", areas: ["MP Nagar", "Kolar Road", "Arera Colony", "Ayodhya Bypass", "Shahpura", "Hoshangabad Road", "Bairagarh"] },
+  Patna: { vibe: "from Boring Road to Danapur", areas: ["Boring Road", "Danapur", "Kankarbagh", "Bailey Road", "Rajendra Nagar", "Patliputra", "Buddha Marg"] },
+  Kochi: { vibe: "from Kakkanad to Fort Kochi", areas: ["Kakkanad", "Fort Kochi", "Edappally", "Aluva", "Marine Drive", "Vyttila", "Panampilly Nagar", "Tripunithura"] },
+  Coimbatore: { vibe: "from RS Puram to Saravanampatti", areas: ["RS Puram", "Saravanampatti", "Gandhipuram", "Peelamedu", "Ukkadam", "Race Course", "Vadavalli"] },
+  Chandigarh: { vibe: "from Sector 17 to Zirakpur", areas: ["Sector 17", "Zirakpur", "Panchkula", "Mohali", "Sector 34", "Manimajra", "Sector 22"] },
+  Guwahati: { vibe: "from Fancy Bazaar to Sixmile", areas: ["Fancy Bazaar", "Sixmile", "GS Road", "Chandmari", "Maligaon", "Beltola", "Zoo Road"] },
+  Bhubaneswar: { vibe: "from Saheed Nagar to Patia", areas: ["Saheed Nagar", "Patia", "Khandagiri", "Jaydev Vihar", "Old Town", "Rasulgarh", "Chandrasekharpur"] },
+  Dehradun: { vibe: "from Rajpur Road to Clement Town", areas: ["Rajpur Road", "Clement Town", "Race Course", "ISBT", "Mussoorie Road", "Ballupur", "Chakrata Road"] },
+  Visakhapatnam: { vibe: "from MVP Colony to Gajuwaka", areas: ["MVP Colony", "Gajuwaka", "Madhurawada", "Rushikonda", "Siripuram", "Dwaraka Nagar", "NAD Junction"] },
 };
 
 export const SEO_CITIES = CITIES.filter((c) => CITY_VIBES[c.name]);
@@ -121,13 +122,16 @@ export const parseSeoSlug = (slug = "") => {
   return null;
 };
 
+/** The city's locality names, e.g. ["Colaba", "Bandra", …] */
+export const areasFor = (city) => (city && CITY_VIBES[city.name]?.areas) || [];
+
 const hash = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 997, 7);
 
 /** Unique intro paragraph per page (rotates 3 templates by path hash). */
 export const introFor = (category, city) => {
   const lower = category.name.toLowerCase();
   const plural = category.plural.toLowerCase();
-  const vibe = city ? CITY_VIBES[city.name] : "across India";
+  const vibe = city ? CITY_VIBES[city.name].vibe : "across India";
   const where = city ? `in ${city.name}` : "across India";
   const t = hash(category.slug + (city?.name || "")) % 3;
   if (t === 0)

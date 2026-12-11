@@ -17,6 +17,7 @@ import {
   parseSeoSlug,
   introFor,
   faqsFor,
+  areasFor,
   seoTitleFor,
   seoDescFor,
 } from "../src/data/seoData.js";
@@ -51,7 +52,9 @@ const pageHtml = (category, city) => {
         name: `${category.name} ${city ? `in ${city.name}` : "across India"}`,
         serviceType: category.name,
         provider: { "@type": "Organization", name: "GlobalFix" },
-        areaServed: city ? { "@type": "City", name: city.name } : { "@type": "Country", name: "India" },
+        areaServed: city
+          ? { "@type": "City", name: city.name, geo: { "@type": "GeoCoordinates", latitude: city.lat, longitude: city.lng } }
+          : { "@type": "Country", name: "India" },
         offers: {
           "@type": "Offer",
           priceCurrency: "INR",
@@ -91,11 +94,15 @@ const pageHtml = (category, city) => {
   <meta property="og:description" content="${desc}" />
   <meta property="og:image" content="${SITE}/og-image.png" />
   <meta property="og:url" content="${SITE}/${slugPath}" />
+  ${city ? `<meta name="geo.position" content="${city.lat};${city.lng}" />
+  <meta name="ICBM" content="${city.lat}, ${city.lng}" />
+  <meta name="geo.placename" content="${city.name}" />` : ""}
   <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`.trimStart();
 
   const noscriptBody = `
 <h1>${h1}</h1>
 <p>${intro}</p>
+${city ? `<p><strong>Serving areas across ${city.name}:</strong> ${areasFor(city).join(", ")} and nearby localities.</p>` : ""}
 <h2>Frequently asked questions</h2>
 ${faqs.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join("\n")}
 <p><a href="/">Browse all GlobalFix services</a></p>`;

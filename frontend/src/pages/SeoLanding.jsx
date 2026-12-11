@@ -10,13 +10,14 @@ import {
   parseSeoSlug,
   faqsFor,
   introFor,
+  areasFor,
   seoTitleFor,
   seoDescFor,
   SEO_CATEGORIES,
 } from "../data/seoData.js";
 
 /* ── Keep <head> in sync when this page mounts ── */
-function useSEO({ title, description, canonicalPath, jsonLd, noindex = false }) {
+function useSEO({ title, description, canonicalPath, jsonLd, geo, noindex = false }) {
   useEffect(() => {
     document.title = title;
     const upsertMeta = (attr, key, content) => {
@@ -32,6 +33,11 @@ function useSEO({ title, description, canonicalPath, jsonLd, noindex = false }) 
     upsertMeta("name", "robots", noindex ? "noindex, nofollow" : "index, follow");
     upsertMeta("property", "og:title", title);
     upsertMeta("property", "og:description", description);
+    if (geo) {
+      upsertMeta("name", "geo.position", `${geo.lat};${geo.lng}`);
+      upsertMeta("name", "ICBM", `${geo.lat}, ${geo.lng}`);
+      upsertMeta("name", "geo.placename", geo.name);
+    }
 
     let link = document.head.querySelector('link[rel="canonical"]');
     if (!link) {
@@ -49,7 +55,7 @@ function useSEO({ title, description, canonicalPath, jsonLd, noindex = false }) 
       document.head.appendChild(ld);
     }
     ld.textContent = JSON.stringify(jsonLd);
-  }, [title, description, canonicalPath, jsonLd, noindex]);
+  }, [title, description, canonicalPath, jsonLd, geo, noindex]);
 }
 
 const articleFor = (name) => (/^[aeiou]/i.test(name) ? "an" : "a");
@@ -93,6 +99,7 @@ export default function SeoLanding() {
           title: seoTitleFor(category, city),
           description: seoDescFor(category, city),
           canonicalPath: `/${category.slug}${city ? `-in-${city.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : ""}`,
+          geo: city ? { name: city.name, lat: city.lat, lng: city.lng } : null,
           jsonLd: {
             "@context": "https://schema.org",
             "@graph": [
@@ -101,7 +108,9 @@ export default function SeoLanding() {
                 name: `${category.name} ${city ? `in ${city.name}` : "across India"}`,
                 serviceType: category.name,
                 provider: { "@type": "Organization", name: "GlobalFix" },
-                areaServed: city ? { "@type": "City", name: city.name } : { "@type": "Country", name: "India" },
+                areaServed: city
+                  ? { "@type": "City", name: city.name, geo: { "@type": "GeoCoordinates", latitude: city.lat, longitude: city.lng } }
+                  : { "@type": "Country", name: "India" },
                 offers: {
                   "@type": "Offer",
                   priceCurrency: "INR",
@@ -184,6 +193,12 @@ export default function SeoLanding() {
             {city ? `${category.plural} in ${city.name}` : `${category.name} Near You`}
           </h1>
           <p className="mt-5 text-zinc-300 max-w-2xl text-lg leading-relaxed">{introFor(category, city)}</p>
+          {city && (
+            <p className="mt-4 text-sm text-zinc-400">
+              <span className="text-zinc-300 font-medium">Serving areas across {city.name}:</span>{" "}
+              {areasFor(city).join(", ")} and nearby localities.
+            </p>
+          )}
 
           <div className="mt-8 flex flex-wrap gap-3">
             <button
