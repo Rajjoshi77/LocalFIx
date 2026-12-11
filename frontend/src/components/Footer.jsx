@@ -17,10 +17,15 @@ export default function Footer() {
     <footer className="bg-zinc-900 text-zinc-400 mt-16">
       <div className="max-w-6xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
         <div>
-          <Link to="/" className="flex items-center gap-2 mb-3 w-fit">
-            <Logo size={30} className="rounded-lg" />
-            <span className="font-bold text-white">GlobalFix</span>
+          <Link to="/" className="flex items-center gap-2.5 mb-1 w-fit">
+            <Logo size={34} />
+            <span className="font-bold text-white text-lg tracking-tight">
+              Global<span className="text-brand-400">fix</span>
+            </span>
           </Link>
+          <p className="text-[11px] font-mono uppercase tracking-[0.25em] text-zinc-500 mb-3">
+            Fix · Support · Grow
+          </p>
           <p className="leading-relaxed">
             Smart Local Service Finder. Connect with trusted electricians, plumbers,
             AC technicians, cleaners, carpenters and painters near you.

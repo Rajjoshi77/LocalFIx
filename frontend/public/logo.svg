@@ -1,9 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
-<defs><linearGradient id="g" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#1D4ED8"/></linearGradient></defs>
-<rect width="48" height="48" rx="12" fill="url(#g)"/>
-<circle cx="19" cy="19" r="11.5" stroke="#fff" stroke-width="2.6"/>
-<path d="M7.3 15.5 Q19 11.1 30.7 15.5" stroke="#fff" stroke-width="1.9" opacity="0.8"/>
-<path d="M7.3 22.5 Q19 26.9 30.7 22.5" stroke="#fff" stroke-width="1.9" opacity="0.8"/>
-<path d="M17.5 7.9 Q22.5 19 15.8 30.3" stroke="#fff" stroke-width="1.9" opacity="0.8"/>
-<g transform="translate(3.5,3.5) scale(1.45)"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" fill="#fff" stroke="#1E40AF" stroke-width="1.5" stroke-linejoin="round"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+<defs><linearGradient id="sw" x1="0" y1="80" x2="115" y2="20" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1D4ED8"/><stop offset="0.55" stop-color="#2F7FE8"/><stop offset="1" stop-color="#60A5FA"/></linearGradient><clipPath id="gc"><circle cx="56" cy="56" r="26"/></clipPath></defs>
+<circle cx="56" cy="56" r="26" fill="#7CC4F8"/>
+<g clip-path="url(#gc)"><path d="M38 46 q10 -12 22 -5 q9 6 1 15 q-9 10 -20 3 q-8 -6 -3 -13z" fill="#2E71C5"/><path d="M68 42 q11 -3 14 7 q3 11 -7 15 q-9 3 -13 -5 q-3 -9 6 -17z" fill="#2E71C5"/><path d="M48 76 q9 -4 13 3 q3 8 -7 9 q-11 0 -6 -12z" fill="#2E71C5"/></g>
+<path d="M79 32 A 34 34 0 1 0 95.5 60" stroke="#1B3366" stroke-width="12" stroke-linecap="butt"/>
+<path d="M72 60 H 95.5" stroke="#1B3366" stroke-width="12"/>
+<path d="M5 62 C 7 99 61 107 92 71 C 103 58 111 42 114 22" stroke="url(#sw)" stroke-width="5.5" stroke-linecap="round" fill="none"/>
 </svg>
