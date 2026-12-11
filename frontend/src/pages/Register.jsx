@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import LogoAnimated from "../components/LogoAnimated.jsx";
 import { getErrorMessage } from "../services/api";
 import Reveal from "../components/Reveal.jsx";
 
@@ -80,6 +81,7 @@ export default function Register() {
           <h1 className="text-4xl font-display font-medium tracking-tight text-zinc-900 mt-2">
             Sign up
           </h1>
+          <div className="my-4"><LogoAnimated size={84} /></div>
           <p className="text-zinc-500 mt-2">Join GlobalFix today — it takes a minute.</p>
 
           <form onSubmit={handleSubmit} className="mt-8 bg-white rounded-2xl border border-zinc-200 p-7 space-y-4 shadow-sm">

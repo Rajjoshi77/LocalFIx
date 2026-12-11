@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import LogoAnimated from "../components/LogoAnimated.jsx";
 import { getErrorMessage } from "../services/api";
 import Reveal from "../components/Reveal.jsx";
 
@@ -57,6 +58,7 @@ export default function Login() {
       {/* Form */}
       <div className="flex items-center justify-center px-4 py-16">
         <Reveal className="w-full max-w-md">
+          <div className="mb-5"><LogoAnimated size={84} /></div>
           <span className="text-xs font-mono uppercase tracking-widest text-brand-600">
             GlobalFix account
           </span>

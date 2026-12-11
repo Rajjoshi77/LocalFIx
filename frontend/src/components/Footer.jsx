@@ -18,7 +18,7 @@ export default function Footer() {
       <div className="max-w-6xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
         <div>
           <Link to="/" className="flex items-center gap-2.5 mb-1 w-fit">
-            <Logo size={34} />
+            <Logo size={34} variant="light" />
             <span className="font-bold text-white text-lg tracking-tight">
               Global<span className="text-brand-400">fix</span>
             </span>
