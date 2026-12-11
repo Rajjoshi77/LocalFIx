@@ -80,7 +80,7 @@ export default function ChatBot() {
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label="Assistant"
-        className={`fixed bottom-5 right-5 z-[60] w-14 h-14 rounded-full shadow-lg grid place-items-center text-2xl transition-all active:scale-95 ${
+        className={`fixed sf-bottom right-5 z-[60] w-14 h-14 rounded-full shadow-lg grid place-items-center text-2xl transition-all active:scale-95 ${
           open ? "bg-zinc-900 text-white rotate-90" : "bg-brand-600 hover:bg-brand-500 text-white hover:shadow-xl"
         }`}
       >
@@ -89,7 +89,7 @@ export default function ChatBot() {
 
       {/* Panel */}
       {open && (
-        <div className="fixed bottom-24 right-5 z-[60] w-[calc(100vw-2.5rem)] sm:w-96 flex flex-col rounded-2xl bg-white border border-zinc-200 shadow-2xl overflow-hidden animate-in">
+        <div className="fixed bottom-24 right-5 z-[60] w-[calc(100vw-2.5rem)] sm:w-96 max-h-[calc(100dvh-7rem)] flex flex-col rounded-2xl bg-white border border-zinc-200 shadow-2xl overflow-hidden animate-in">
           {/* Header */}
           <div className="bg-brand-600 text-white px-4 py-3.5 flex items-center gap-3">
             <span className="w-9 h-9 rounded-full bg-white/15 grid place-items-center"><Logo size={26} variant="light" /></span>

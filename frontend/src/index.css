@@ -33,6 +33,37 @@ body {
   font-feature-settings: "ss01" on;
 }
 
+/* ── All-screen-size polish ─────────────────────────────── */
+
+/* No gray tap flash on phones; kill double-tap-zoom delay on controls */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+a,
+button,
+select,
+label[for],
+summary {
+  touch-action: manipulation;
+}
+
+/* iOS Safari zooms the page when an input under 16px is focused —
+   force 16px inputs on small screens so focus never zoom-jumps */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Respect notches / home-indicator on fixed UI */
+@supports (padding: env(safe-area-inset-bottom)) {
+  .sf-bottom {
+    bottom: calc(1.25rem + env(safe-area-inset-bottom)) !important;
+  }
+}
+
 h1,
 h2,
 h3,

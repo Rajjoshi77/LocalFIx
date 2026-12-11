@@ -101,7 +101,7 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
   return (
     <div className="fixed inset-0 z-50 bg-zinc-950/50 flex items-center justify-center p-4" onClick={onClose}>
       <div
-        className="bg-white rounded-2xl border border-zinc-200 p-6 w-full max-w-sm shadow-xl"
+        className="bg-white rounded-2xl border border-zinc-200 p-6 w-full max-w-sm max-h-[88dvh] overflow-y-auto shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
