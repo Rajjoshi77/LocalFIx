@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import Logo from "./Logo.jsx";
 
 const CENTER = ""; // links omit location — search page picks the user's city
 
@@ -17,9 +18,7 @@ export default function Footer() {
       <div className="max-w-6xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
         <div>
           <Link to="/" className="flex items-center gap-2 mb-3 w-fit">
-            <span className="w-7 h-7 rounded-lg bg-brand-600 text-white grid place-items-center font-bold text-xs">
-              LF
-            </span>
+            <Logo size={30} className="rounded-lg" />
             <span className="font-bold text-white">GlobalFix</span>
           </Link>
           <p className="leading-relaxed">

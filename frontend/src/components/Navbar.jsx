@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import Logo from "./Logo.jsx";
 import NotificationsBell from "./NotificationsBell.jsx";
 
 /* ── Icon set (inline SVG, 20px stroke) ─────────────────────── */
@@ -142,10 +143,10 @@ export default function Navbar() {
         {/* Logo mark */}
         <Link
           to="/"
-          className="w-11 h-11 mx-auto rounded-xl bg-brand-600 text-white grid place-items-center font-bold text-sm shadow-sm"
+          className="w-fit mx-auto"
           title="GlobalFix home"
         >
-          LF
+          <Logo size={38} className="rounded-xl shadow-sm" />
         </Link>
 
         {/* Primary nav */}
@@ -223,11 +224,9 @@ export default function Navbar() {
         <div className="px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           {/* Brand wordmark — moves to top bar like the reference */}
           <Link to="/" className="flex items-center gap-2 shrink-0 lg:pl-2">
-            <span className="lg:hidden w-8 h-8 rounded-lg bg-brand-600 text-white grid place-items-center font-bold text-sm">
-              LF
-            </span>
+            <Logo size={32} className="rounded-lg" />
             <span className="font-bold text-lg tracking-tight text-zinc-900">
-              Local<span className="text-brand-600">Fix</span>
+              Global<span className="text-brand-600">Fix</span>
             </span>
           </Link>
 

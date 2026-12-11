@@ -128,7 +128,7 @@ export default function Home() {
         <div className="relative max-w-6xl mx-auto px-4 py-24 md:py-28 text-center">
           <Reveal>
             <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/20 bg-white/10 backdrop-blur text-xs font-mono uppercase tracking-widest text-brand-300">
-              🇮🇳 Now live across India
+              NOW LIVE ACROSS INDIA
             </span>
           </Reveal>
 
