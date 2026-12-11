@@ -13,9 +13,9 @@ export default function Profile() {
 
   const shareReferral = () => {
     const link = `${window.location.origin}/register?ref=${referral?.code || ""}`;
-    const text = `Get trusted home service pros anywhere in India with LocalFix! Sign up with my code ${referral?.code} and we both get ₹100 wallet credit: ${link}`;
+    const text = `Get trusted home service pros anywhere in India with GlobalFix! Sign up with my code ${referral?.code} and we both get ₹100 wallet credit: ${link}`;
     if (navigator.share) {
-      navigator.share({ title: "LocalFix referral", text }).catch(() => {});
+      navigator.share({ title: "GlobalFix referral", text }).catch(() => {});
     } else {
       navigator.clipboard.writeText(text).then(() => {
         setCopied(true);
@@ -220,7 +220,7 @@ export default function Profile() {
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
               <p className="text-[11px] font-mono uppercase tracking-widest text-brand-600">
-                LocalFix wallet
+                GlobalFix wallet
               </p>
               <h2 className="font-display font-medium text-2xl text-zinc-900 mt-1">
                 ₹{wallet.balance.toLocaleString("en-IN")}

@@ -59,7 +59,7 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
         key: order.keyId,
         amount: order.amount,
         currency: order.currency,
-        name: "LocalFix",
+        name: "GlobalFix",
         description: `Payment to ${order.booking.providerName}`,
         order_id: order.orderId,
         prefill: { name: order.customer.name, email: order.customer.email },

@@ -39,7 +39,7 @@ const run = async () => {
     console.log("- admin already exists, skipping");
   } else {
     await User.create({
-      name: "LocalFix Admin",
+      name: "GlobalFix Admin",
       email: adminEmail,
       password: "admin12345",
       role: "admin",

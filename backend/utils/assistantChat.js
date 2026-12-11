@@ -1,4 +1,4 @@
-// ── LocalFix Assistant ─────────────────────────────────────────────────
+// ── GlobalFix Assistant ─────────────────────────────────────────────────
 // A rule-based conversational support bot with live account context.
 // Same philosophy as classifyService: deterministic, free, swappable with an
 // LLM later by keeping the response shape:
@@ -111,7 +111,7 @@ const servicesList = async () => {
   const cats = await Category.find({ isActive: true }).select("name description");
   const lines = cats.map((c) => `• ${c.name}${c.description ? ` — ${c.description}` : ""}`);
   return {
-    reply: `Here's everything on LocalFix across India:\n${lines.join("\n")}\n\nTell me what's broken or what you need — for example "my AC is not cooling" — and I'll point you to the right professionals.`,
+    reply: `Here's everything on GlobalFix across India:\n${lines.join("\n")}\n\nTell me what's broken or what you need — for example "my AC is not cooling" — and I'll point you to the right professionals.`,
     suggestions: ["My AC is not cooling", "There's a water leak", "How do I book?"],
     action: { label: "🔍 Browse services", to: "/search" },
   };
@@ -124,7 +124,7 @@ const answer = async (intent, ctx) => {
   switch (intent) {
     case "greeting":
       return {
-        reply: `Hi${name}! 👋 I'm the LocalFix assistant. I can help you book a service, track a professional, handle payments or OTPs, or report a problem. What do you need?`,
+        reply: `Hi${name}! 👋 I'm the GlobalFix assistant. I can help you book a service, track a professional, handle payments or OTPs, or report a problem. What do you need?`,
         suggestions: ctx.role === "provider"
           ? ["My earnings", "How do OTPs work?", "Talk to support"]
           : ["Find services", "My bookings", "How pricing works"],
@@ -176,7 +176,7 @@ const answer = async (intent, ctx) => {
         reply:
           ctx.role === "provider"
             ? "Your earnings: every job pays you the final bill minus a 15% platform fee. Check **Received** (settled) vs **Awaiting payment** (customer hasn't paid yet) on the Requests page."
-            : "You can pay two ways after the job:\n• 💳 **Pay online** — UPI/card via Razorpay, gets you an instant email receipt\n• 💵 **Cash** — hand it to the professional and tap 'I paid cash'\nThe final bill is set after the work — it includes a 15% platform fee that keeps LocalFix verified and safe.",
+            : "You can pay two ways after the job:\n• 💳 **Pay online** — UPI/card via Razorpay, gets you an instant email receipt\n• 💵 **Cash** — hand it to the professional and tap 'I paid cash'\nThe final bill is set after the work — it includes a 15% platform fee that keeps GlobalFix verified and safe.",
         suggestions: ctx.role === "provider" ? ["My earnings", "Talk to support"] : ["My bookings", "Refund policy"],
         action: ctx.role === "provider" ? { label: "📋 Requests", to: "/provider/bookings" } : { label: "📖 My Bookings", to: "/my-bookings" },
       };
@@ -191,7 +191,7 @@ const answer = async (intent, ctx) => {
     case "pricing":
       return {
         reply:
-          "Transparent pricing:\n• Every professional sets their own starting price (visible on their profile)\n• The final bill is agreed after the work — no hidden charges\n• LocalFix adds a 15% platform fee, which covers verification, secure payments and support\n• You see the exact split before you confirm payment",
+          "Transparent pricing:\n• Every professional sets their own starting price (visible on their profile)\n• The final bill is agreed after the work — no hidden charges\n• GlobalFix adds a 15% platform fee, which covers verification, secure payments and support\n• You see the exact split before you confirm payment",
         suggestions: ["Find services", "How do I book?"],
       };
 
@@ -210,21 +210,21 @@ const answer = async (intent, ctx) => {
     case "complaint":
       return {
         reply:
-          "I'm sorry that happened. 🙏 Here's what I'll do:\n1. This report is flagged to our support team with your account\n2. If you've rated the job already, admins see it automatically\n3. A resolution (re-service or refund) is typically decided within 48 hours\n\nYou can also report directly on the completed booking (Rate service → low rating) or write to support@localfix.app.",
+          "I'm sorry that happened. 🙏 Here's what I'll do:\n1. This report is flagged to our support team with your account\n2. If you've rated the job already, admins see it automatically\n3. A resolution (re-service or refund) is typically decided within 48 hours\n\nYou can also report directly on the completed booking (Rate service → low rating) or write to support@globalfix.app.",
         suggestions: ["Talk to support", "My bookings"],
       };
 
     case "trust":
       return {
         reply:
-          "Every professional on LocalFix goes through:\n✅ Admin identity & business verification\n✅ GPS arrival confirmation at your address\n✅ Live identity selfie before starting\n✅ Job verified with Start/End OTP\n✅ Public ratings from real completed jobs\n\nYou also get an email receipt for every payment. Your safety is the product. 🛡️",
+          "Every professional on GlobalFix goes through:\n✅ Admin identity & business verification\n✅ GPS arrival confirmation at your address\n✅ Live identity selfie before starting\n✅ Job verified with Start/End OTP\n✅ Public ratings from real completed jobs\n\nYou also get an email receipt for every payment. Your safety is the product. 🛡️",
         suggestions: ["Find services", "How do I book?"],
       };
 
     case "become_provider":
       return {
         reply:
-          "Great choice! 💼 As a LocalFix partner you get:\n• Free listing to customers near you\n• Jobs matched by your category & area\n• Clear earnings (bill minus 15% platform fee)\n\nRegister with the 'I provide services' option, complete your business profile, and admin verifies you — usually within a day.",
+          "Great choice! 💼 As a GlobalFix partner you get:\n• Free listing to customers near you\n• Jobs matched by your category & area\n• Clear earnings (bill minus 15% platform fee)\n\nRegister with the 'I provide services' option, complete your business profile, and admin verifies you — usually within a day.",
         suggestions: ["What services are in demand?", "Talk to support"],
         action: { label: "🛠️ Become a provider", to: "/register" },
       };
@@ -239,7 +239,7 @@ const answer = async (intent, ctx) => {
     case "human":
       return {
         reply:
-          "You can reach a human at:\n📧 support@localfix.app\n🕘 Mon–Sat, 9:00–19:00 IST\n\nOr describe your issue here and I'll route it to the right team immediately.",
+          "You can reach a human at:\n📧 support@globalfix.app\n🕘 Mon–Sat, 9:00–19:00 IST\n\nOr describe your issue here and I'll route it to the right team immediately.",
         suggestions: ["Report a problem", "My bookings"],
       };
 

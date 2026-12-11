@@ -143,7 +143,7 @@ export default function Navbar() {
         <Link
           to="/"
           className="w-11 h-11 mx-auto rounded-xl bg-brand-600 text-white grid place-items-center font-bold text-sm shadow-sm"
-          title="LocalFix home"
+          title="GlobalFix home"
         >
           LF
         </Link>

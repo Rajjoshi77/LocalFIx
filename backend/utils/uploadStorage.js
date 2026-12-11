@@ -27,7 +27,7 @@ export const isCloudStorage = () => configured;
  * Returns the public URL to store in the DB.
  * Deletes the temp file after a successful cloud upload.
  */
-export const saveUpload = async (file, folder = "localfix") => {
+export const saveUpload = async (file, folder = "globalfix") => {
   if (!configured) {
     // local dev: static /uploads already serves this path
     const sub = file.destination.includes("bookings") ? "bookings" : "";

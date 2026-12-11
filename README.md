@@ -1,4 +1,4 @@
-# LocalFix — Smart Local Service Finder
+# GlobalFix — Smart Local Service Finder
 
 Find trusted local professionals (electricians, plumbers, AC technicians,
 carpenters, cleaners, painters) in your city — book verified experts, track

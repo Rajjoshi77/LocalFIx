@@ -13,7 +13,7 @@ import path from "path";
 
 const provider = (process.env.EMAIL_PROVIDER || "console").toLowerCase();
 const from =
-  process.env.EMAIL_FROM || "LocalFix <onboarding@resend.dev>";
+  process.env.EMAIL_FROM || "GlobalFix <onboarding@resend.dev>";
 
 const logDir = path.join(process.cwd(), "logs");
 fs.mkdirSync(logDir, { recursive: true });
@@ -90,7 +90,7 @@ const layout = (title, body) => `
       ${body}
     </div>
     <div style="padding:16px 28px;border-top:1px solid #f4f4f5;color:#a1a1aa;font-size:12px">
-      LocalFix · Trusted home services across India
+      GlobalFix · Trusted home services across India
     </div>
   </div>
 </div>`;
@@ -102,23 +102,23 @@ const otpBlock = (code, minutes) => `
 
 export const templates = {
   welcome: (name, code) => ({
-    subject: "Welcome to LocalFix — verify your email",
-    text: `Hi ${name}, welcome to LocalFix! Your email verification code is ${code} (valid 30 minutes).`,
+    subject: "Welcome to GlobalFix — verify your email",
+    text: `Hi ${name}, welcome to GlobalFix! Your email verification code is ${code} (valid 30 minutes).`,
     html: layout(
-      "Welcome to LocalFix!",
+      "Welcome to GlobalFix!",
       `<p style="color:#52525b;font-size:14px">Hi ${name}, your account is ready. Verify your email to unlock everything.</p>
        ${otpBlock(code, 30)}`
     ),
   }),
 
   verifyEmail: (code) => ({
-    subject: `Your LocalFix verification code: ${code}`,
+    subject: `Your GlobalFix verification code: ${code}`,
     text: `Your email verification code is ${code} (valid 30 minutes).`,
     html: layout("Verify your email", otpBlock(code, 30)),
   }),
 
   forgotPassword: (code) => ({
-    subject: `Reset your LocalFix password — code ${code}`,
+    subject: `Reset your GlobalFix password — code ${code}`,
     text: `Your password reset code is ${code} (valid 15 minutes). Never share it.`,
     html: layout(
       "Reset your password",
@@ -129,8 +129,8 @@ export const templates = {
   }),
 
   passwordChanged: () => ({
-    subject: "Your LocalFix password was changed",
-    text: "Your LocalFix password was changed successfully. If this wasn't you, reset it immediately.",
+    subject: "Your GlobalFix password was changed",
+    text: "Your GlobalFix password was changed successfully. If this wasn't you, reset it immediately.",
     html: layout(
       "Password changed",
       `<p style="color:#52525b;font-size:14px">Your password was updated successfully. If this wasn't you, reset your password immediately.</p>`
@@ -169,7 +169,7 @@ export const templates = {
          <p style="margin:0;color:#166534;font-size:13px">Final bill</p>
          <p style="margin:4px 0 0;color:#166534;font-size:26px;font-weight:700">₹${amount}</p>
        </div>
-       <p style="color:#52525b;font-size:14px">Rate your experience in <b>My Bookings</b> — it keeps LocalFix trusted for everyone.</p>`
+       <p style="color:#52525b;font-size:14px">Rate your experience in <b>My Bookings</b> — it keeps GlobalFix trusted for everyone.</p>`
     ),
   }),
 };

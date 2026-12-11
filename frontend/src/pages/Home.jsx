@@ -324,7 +324,7 @@ export default function Home() {
           <h2 className="mt-2 text-3xl md:text-5xl font-display font-medium tracking-tight">
             Top-Rated Professionals
           </h2>
-          <p className="text-zinc-500 mt-3">Highest rated verified providers on LocalFix</p>
+          <p className="text-zinc-500 mt-3">Highest rated verified providers on GlobalFix</p>
         </Reveal>
         <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-5">
           {topPros.length === 0
@@ -360,7 +360,7 @@ export default function Home() {
                 Are you a service professional?
               </h2>
               <p className="text-zinc-400 mt-4 leading-relaxed">
-                Join LocalFix to reach new customers in your area, manage bookings
+                Join GlobalFix to reach new customers in your area, manage bookings
                 and grow your business — free to get started.
               </p>
               <Button to="/register" variant="primary" size="lg" className="mt-7 self-start">

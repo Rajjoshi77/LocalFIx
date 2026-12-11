@@ -116,7 +116,7 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 const server = app.listen(PORT, () => {
-  console.log(`LocalFix API listening on http://localhost:${PORT} (${isProd ? "production" : "development"})`);
+  console.log(`GlobalFix API listening on http://localhost:${PORT} (${isProd ? "production" : "development"})`);
 });
 
 // ── Graceful shutdown ────────────────────────────────────────────

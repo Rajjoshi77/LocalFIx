@@ -20,7 +20,7 @@ export default function Footer() {
             <span className="w-7 h-7 rounded-lg bg-brand-600 text-white grid place-items-center font-bold text-xs">
               LF
             </span>
-            <span className="font-bold text-white">LocalFix</span>
+            <span className="font-bold text-white">GlobalFix</span>
           </Link>
           <p className="leading-relaxed">
             Smart Local Service Finder. Connect with trusted electricians, plumbers,
@@ -68,10 +68,10 @@ export default function Footer() {
             <li>Serving 20+ cities across India 🇮🇳</li>
             <li>
               <a
-                href="mailto:support@localfix.example"
+                href="mailto:support@globalfix.example"
                 className="hover:text-brand-300 transition-colors"
               >
-                support@localfix.example
+                support@globalfix.example
               </a>
             </li>
             <li>
@@ -86,7 +86,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-zinc-800 py-4 text-center text-xs">
-        © {new Date().getFullYear()} LocalFix. All rights reserved.
+        © {new Date().getFullYear()} GlobalFix. All rights reserved.
       </div>
     </footer>
   );

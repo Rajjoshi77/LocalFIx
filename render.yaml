@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: localfix-api
+    name: globalfix-api
     runtime: node
     rootDir: backend
     plan: free
@@ -17,4 +17,4 @@ services:
       - key: JWT_EXPIRES_IN
         value: 7d
       - key: CLIENT_URL
-        sync: false # e.g. https://localfix.vercel.app
+        sync: false # e.g. https://globalfix.vercel.app

@@ -1,7 +1,7 @@
 {
-  "name": "localfix-backend",
+  "name": "globalfix-backend",
   "version": "1.0.0",
-  "description": "LocalFix - Smart Local Service Finder API",
+  "description": "GlobalFix - Smart Local Service Finder API",
   "main": "server.js",
   "type": "module",
   "scripts": {

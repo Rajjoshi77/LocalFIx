@@ -58,7 +58,7 @@ export default function Login() {
       <div className="flex items-center justify-center px-4 py-16">
         <Reveal className="w-full max-w-md">
           <span className="text-xs font-mono uppercase tracking-widest text-brand-600">
-            LocalFix account
+            GlobalFix account
           </span>
           <h1 className="text-4xl font-display font-medium tracking-tight text-zinc-900 mt-2">
             Login
@@ -110,7 +110,7 @@ export default function Login() {
               </Link>
             </p>
             <p className="text-sm text-center text-zinc-500 pt-1">
-              New to LocalFix?{" "}
+              New to GlobalFix?{" "}
               <Link to="/register" className="text-brand-600 font-medium hover:underline">
                 Create an account
               </Link>

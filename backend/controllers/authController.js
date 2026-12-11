@@ -92,7 +92,7 @@ export const register = asyncHandler(async (req, res) => {
     await sendEmail({
       to: referrer.email,
       subject: `₹${REFERRAL_CREDIT} referral credit added 🎉`,
-      text: `${user.name} joined LocalFix with your referral code. ₹${REFERRAL_CREDIT} was added to your wallet.`,
+      text: `${user.name} joined GlobalFix with your referral code. ₹${REFERRAL_CREDIT} was added to your wallet.`,
     });
   } else {
     await user.save();

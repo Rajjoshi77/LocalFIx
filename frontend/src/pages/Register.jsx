@@ -50,13 +50,13 @@ export default function Register() {
       <div className="relative hidden lg:block overflow-hidden order-last">
         <img
           src="/images/categories/handshake.jpg"
-          alt="Join LocalFix"
+          alt="Join GlobalFix"
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/40 to-zinc-950/20" />
         <div className="absolute bottom-0 left-0 right-0 p-10 text-white">
           <p className="text-xs font-mono uppercase tracking-widest text-brand-300">
-            Join LocalFix
+            Join GlobalFix
           </p>
           <h2 className="mt-3 text-3xl font-display font-medium leading-tight">
             Book help. Or offer it.
@@ -80,7 +80,7 @@ export default function Register() {
           <h1 className="text-4xl font-display font-medium tracking-tight text-zinc-900 mt-2">
             Sign up
           </h1>
-          <p className="text-zinc-500 mt-2">Join LocalFix today — it takes a minute.</p>
+          <p className="text-zinc-500 mt-2">Join GlobalFix today — it takes a minute.</p>
 
           <form onSubmit={handleSubmit} className="mt-8 bg-white rounded-2xl border border-zinc-200 p-7 space-y-4 shadow-sm">
             {error && (

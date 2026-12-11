@@ -27,7 +27,7 @@ export const geocodeAddress = async (address, city = "") => {
       q
     )}`;
     const res = await fetch(url, {
-      headers: { "User-Agent": "LocalFix/1.0 (localfix-demo-app)" },
+      headers: { "User-Agent": "GlobalFix/1.0 (globalfix-demo-app)" },
       signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) throw new Error("geocode failed");

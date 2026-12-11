@@ -292,7 +292,7 @@ export const finalizeSuccess = async (payment, booking) => {
               <tr style="border-top:1px solid #f4f4f5"><td style="padding:10px 0 2px">Total paid</td>
               <td align="right" style="padding:10px 0 2px;font-size:22px;font-weight:700;color:#16a34a">₹${payment.amount}</td></tr>
             </table>
-            <p style="color:#a1a1aa;font-size:12px;margin-top:16px">Paid via LocalFix. Thank you!</p>
+            <p style="color:#a1a1aa;font-size:12px;margin-top:16px">Paid via GlobalFix. Thank you!</p>
           </div>
         </div>`,
       text: `Payment receipt: ₹${payment.amount} paid to ${provider?.businessName}. Payment ID: ${payment.razorpayPaymentId}`,

@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 
 const WELCOME = (name) => ({
   role: "bot",
-  text: `Hi${name ? ` ${name.split(" ")[0]}` : ""}! 👋 I'm the LocalFix assistant.\nI can help you book a service, track a professional, handle payments/OTPs — or just answer questions.`,
+  text: `Hi${name ? ` ${name.split(" ")[0]}` : ""}! 👋 I'm the GlobalFix assistant.\nI can help you book a service, track a professional, handle payments/OTPs — or just answer questions.`,
   suggestions: ["Find services", "My bookings", "How pricing works"],
 });
 
@@ -93,7 +93,7 @@ export default function ChatBot() {
           <div className="bg-brand-600 text-white px-4 py-3.5 flex items-center gap-3">
             <span className="w-9 h-9 rounded-full bg-white/20 grid place-items-center text-lg">🤖</span>
             <div className="flex-1">
-              <p className="font-semibold text-sm leading-tight">LocalFix Assistant</p>
+              <p className="font-semibold text-sm leading-tight">GlobalFix Assistant</p>
               <p className="text-[11px] text-brand-100 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-green-300 animate-pulse" />
                 Online · replies instantly

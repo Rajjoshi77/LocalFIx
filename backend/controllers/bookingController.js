@@ -350,7 +350,7 @@ export const uploadSelfie = asyncHandler(async (req, res) => {
   }
   if (!req.file) throw new ApiError(400, "Selfie photo is required");
 
-  booking.identitySelfie = await saveUpload(req.file, "localfix");
+  booking.identitySelfie = await saveUpload(req.file, "globalfix");
   await booking.save();
 
   res.json({ success: true, identitySelfie: booking.identitySelfie, message: "Identity verified" });
@@ -373,7 +373,7 @@ export const addJobPhotos = asyncHandler(async (req, res) => {
   const type = req.body?.type === "after" ? "after" : "before";
   if (!req.files || req.files.length === 0) throw new ApiError(400, "At least one photo is required");
   const files = [];
-  for (const f of req.files) files.push(await saveUpload(f, "localfix"));
+  for (const f of req.files) files.push(await saveUpload(f, "globalfix"));
 
   booking.photos[type].push(...files);
   await booking.save();
