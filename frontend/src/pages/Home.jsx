@@ -10,6 +10,10 @@ import {
   getSmartLocation,
   saveCity,
 } from "../utils/locations.js";
+import { SEO_CATEGORIES } from "../data/seoData.js";
+
+const CATS_KEY = "lf_categories";
+const PROS_KEY = "lf_toppros_v1";
 
 const CATEGORY_ICONS = {
   zap: "⚡",
@@ -53,16 +57,54 @@ export default function Home() {
     }
   }, []);
 
-  // Top-rated professionals
+  // Categories: never make the grid wait on a sleeping API.
+  // 1) cached list -> 2) static fallback -> 3) background API refresh.
   useEffect(() => {
-    api
-      .get("/providers?lat=23.0225&lng=72.5714&radius=50&sort=rating")
-      .then((res) => setTopPros(res.data.providers.slice(0, 3)))
-      .catch(() => {});
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(CATS_KEY) || "null"); } catch {}
+    if (cached?.length) {
+      setCategories(cached);
+    } else {
+      // Shaped like the API response so the grid renders instantly
+      setCategories(
+        SEO_CATEGORIES.map((c, i) => ({
+          _id: `static-${i}`,
+          slug: c.slug,
+          name: c.name,
+          description: c.blurb,
+          icon: { electrician: "zap", plumber: "droplets", "ac-repair": "wind", "home-cleaning": "sparkles", carpenter: "hammer", painting: "paintbrush" }[c.slug],
+          image: `/images/categories/${c.slug}.jpg`,
+        }))
+      );
+    }
   }, []);
 
   useEffect(() => {
-    api.get("/services").then((res) => setCategories(res.data.categories));
+    api
+      .get("/services")
+      .then((res) => {
+        if (res.data.categories?.length) {
+          setCategories(res.data.categories);
+          try { localStorage.setItem(CATS_KEY, JSON.stringify(res.data.categories)); } catch {}
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Top-rated professionals: cache-first (stale-while-revalidate)
+  useEffect(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem(PROS_KEY) || "null");
+      if (cached?.length) setTopPros(cached);
+    } catch {}
+    api
+      .get("/providers?lat=23.0225&lng=72.5714&radius=50&sort=rating")
+      .then((res) => {
+        const top = res.data.providers.slice(0, 3);
+        setTopPros(top);
+        try { localStorage.setItem(PROS_KEY, JSON.stringify(top)); } catch {}
+      })
+      .catch(() => {});
   }, []);
 
   const classifyProblem = async (e) => {
@@ -118,9 +160,11 @@ export default function Home() {
       {/* Hero */}
       <section className="relative text-white overflow-hidden">
         <img
-          src="/images/hero-professionals.png"
+          src="/images/hero-professionals.webp"
           alt=""
           aria-hidden="true"
+          fetchPriority="high"
+          decoding="async"
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/85 via-zinc-950/75 to-zinc-950/85" />
