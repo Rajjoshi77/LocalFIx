@@ -284,6 +284,30 @@ const EvidenceStrip = ({ booking }) => {
   );
 };
 
+/* Compact progress stepper for active bookings */
+const Stepper = ({ status }) => {
+  const steps = ["Requested", "Confirmed", "In progress", "Done"];
+  const idx = { pending: 0, accepted: 1, in_progress: 2, completed: 3, reviewed: 3 }[status];
+  if (idx == null) return null;
+  return (
+    <div className="mt-4 flex items-center">
+      {steps.map((s, i) => (
+        <div key={s} className="flex items-center flex-1 last:flex-none min-w-0">
+          <div className={`flex items-center gap-1.5 shrink-0 ${i <= idx ? "" : "opacity-40"}`}>
+            <span className={`w-5 h-5 rounded-full grid place-items-center text-[10px] font-bold shrink-0 ${i <= idx ? "bg-brand-600 text-white" : "bg-zinc-200 text-zinc-400"}`}>
+              {i < idx ? "✓" : i + 1}
+            </span>
+            <span className={`text-[11px] font-medium hidden sm:inline ${i <= idx ? "text-zinc-800" : "text-zinc-400"}`}>
+              {s}
+            </span>
+          </div>
+          {i < steps.length - 1 && <div className={`h-0.5 flex-1 mx-1.5 rounded-full ${i < idx ? "bg-brand-500" : "bg-zinc-200"}`} />}
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const STATUS_STYLES = {
   pending: "bg-amber-100 text-amber-700",
   accepted: "bg-blue-100 text-blue-700",
@@ -316,6 +340,7 @@ export const StatusBadge = ({ status }) => (
 export default function MyBookings() {
   const [bookings, setBookings] = useState(null);
   const [error, setError] = useState("");
+  const [msg, setMsg] = useState({ type: "", text: "" });
   const [reviewFor, setReviewFor] = useState(null); // booking id
   const [reviewForm, setReviewForm] = useState({ rating: 0, comment: "" });
   const [submittingReview, setSubmittingReview] = useState(false);
@@ -326,16 +351,16 @@ export default function MyBookings() {
 
   const rebook = async (id) => {
     setRebooking(id);
-    setError("");
+    setMsg({ type: "", text: "" });
     try {
       const { data } = await api.post(`/bookings/${id}/rebook`);
       setRebooking(null);
       load();
-      setError(`✅ ${data.message}`);
-      setTimeout(() => setError(""), 6000);
+      setMsg({ type: "ok", text: data.message });
+      setTimeout(() => setMsg({ type: "", text: "" }), 6000);
     } catch (err) {
       setRebooking(null);
-      setError(getErrorMessage(err));
+      setMsg({ type: "err", text: getErrorMessage(err) });
     }
   };
 
@@ -347,6 +372,25 @@ export default function MyBookings() {
 
   useEffect(() => {
     load();
+  }, []);
+
+  // Live statuses: poll while any booking is active, refresh on tab focus
+  useEffect(() => {
+    if (!bookings?.some((b) => ["pending", "accepted", "in_progress"].includes(b.status))) return;
+    const t = setInterval(load, 25000);
+    return () => clearInterval(t);
+  }, [bookings]);
+
+  useEffect(() => {
+    const onFocus = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
   }, []);
 
   const openReview = (booking) => {
@@ -398,9 +442,16 @@ export default function MyBookings() {
         <p className="text-zinc-500 mt-1 text-sm">Track your upcoming and past service requests.</p>
       </Reveal>
 
-      {error && (
-        <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
-          {error}
+      {(error || msg.text) && (
+        <div className={`mt-4 p-3 rounded-lg border text-sm flex flex-wrap items-center gap-3 ${
+          msg.type === "ok"
+            ? "bg-green-50 border-green-200 text-green-700"
+            : "bg-red-50 border-red-200 text-red-700"
+        }`}>
+          <span className="flex-1 min-w-[200px]">{msg.text || error}</span>
+          {msg.type === "ok" && msg.text?.includes("slot") && (
+            <Link to="/my-bookings" className="text-xs underline">View bookings</Link>
+          )}
         </div>
       )}
 
@@ -440,11 +491,13 @@ export default function MyBookings() {
         {bookings?.map((b) => (
           <div key={b._id} className="bg-white rounded-xl border border-zinc-200 p-5">
             <div className="flex flex-wrap items-start gap-4">
-              <div className="w-12 h-12 rounded-full bg-zinc-100 overflow-hidden grid place-items-center text-lg shrink-0">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-brand-100 to-brand-300 border border-brand-200 overflow-hidden grid place-items-center shrink-0">
                 {b.providerId?.photo ? (
-                  <img src={b.providerId.photo} alt="" className="w-full h-full object-cover" />
+                  <img src={b.providerId.photo} alt="" loading="lazy" className="w-full h-full object-cover" />
                 ) : (
-                  "🛠️"
+                  <span className="font-bold text-brand-700 text-sm">
+                    {(b.providerId?.businessName || "P").split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+                  </span>
                 )}
               </div>
               <div className="flex-1 min-w-[200px]">
@@ -472,6 +525,8 @@ export default function MyBookings() {
                 {b.status === "in_progress" && <TimerChip startedAt={b.timer?.startedAt} />}
               </div>
             </div>
+
+            <Stepper status={b.status} />
 
             {/* OTP sharing + evidence */}
             <OtpPanel booking={b} onRegenerate={load} />
@@ -552,12 +607,6 @@ export default function MyBookings() {
                   {rebooking === b._id ? "Re-booking…" : "🔁 Re-book"}
                 </button>
               )}
-              <Link
-                to={`/booking/${b.providerId?._id}`}
-                className="text-sm px-3 py-1.5 rounded-lg border border-zinc-300 hover:bg-zinc-100"
-              >
-                Book again
-              </Link>
               {b.status === "pending" && (
                 <button
                   onClick={() => cancel(b._id)}
