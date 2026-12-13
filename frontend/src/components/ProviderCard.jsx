@@ -15,13 +15,15 @@ export default function ProviderCard({ provider }) {
   const emailVerified = !!p.userId?.emailVerified;
 
   return (
-    <div className="bg-white rounded-xl border border-zinc-200 p-5 hover:border-brand-400 hover:shadow-md transition-all flex flex-col">
+    <div className="bg-white rounded-xl border border-zinc-200 p-5 hover:border-brand-400 hover:shadow-lg hover:-translate-y-0.5 transition-all flex flex-col">
       <div className="flex items-start gap-4">
-        <div className="w-14 h-14 rounded-full bg-zinc-100 border border-zinc-200 overflow-hidden grid place-items-center text-xl shrink-0">
+        <div className="w-14 h-14 rounded-full bg-gradient-to-br from-brand-100 to-brand-200 border border-brand-200 overflow-hidden grid place-items-center shrink-0">
           {p.photo ? (
-            <img src={p.photo} alt={p.businessName} className="w-full h-full object-cover" />
+            <img src={p.photo} alt={p.businessName} loading="lazy" className="w-full h-full object-cover" />
           ) : (
-            "🛠️"
+            <span className="font-bold text-brand-700">
+              {p.businessName?.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+            </span>
           )}
         </div>
         <div className="min-w-0">

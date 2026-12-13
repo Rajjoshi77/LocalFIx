@@ -4,6 +4,20 @@ import api, { getErrorMessage } from "../services/api";
 import Reveal from "../components/Reveal.jsx";
 import ProviderCard from "../components/ProviderCard";
 import { AREAS, getPosition, reverseGeocode, loadCity, saveCity } from "../utils/locations.js";
+import { SEO_CATEGORIES } from "../data/seoData.js";
+
+const CATEGORY_EMOJI = Object.fromEntries(SEO_CATEGORIES.map((c) => [c.slug, c.emoji]));
+
+function FilterChip({ label, onClear }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full bg-brand-50 border border-brand-200 text-xs font-medium text-brand-700">
+      {label}
+      <button onClick={onClear} className="w-4 h-4 rounded-full bg-brand-200/60 hover:bg-brand-300 grid place-items-center transition-colors" aria-label={`Remove ${label} filter`}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="w-2.5 h-2.5"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </span>
+  );
+}
 
 export default function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -18,7 +32,7 @@ export default function Search() {
   const lat = searchParams.get("lat") || saved?.lat || AREAS[0].lat;
   const lng = searchParams.get("lng") || saved?.lng || AREAS[0].lng;
   const areaName = searchParams.get("area") || saved?.name || AREAS[0].name;
-  const radius = searchParams.get("radius") || "10";
+  const radius = searchParams.get("radius") || "25";
   const minRating = searchParams.get("minRating") || "";
   const maxPrice = searchParams.get("maxPrice") || "";
   const sort = searchParams.get("sort") || "smart";
@@ -35,7 +49,7 @@ export default function Search() {
   const setParam = (key, value) => setParams({ [key]: value });
 
   const hasFilters =
-    !!category || !!minRating || !!maxPrice || sort !== "smart" || radius !== "10";
+    !!category || !!minRating || !!maxPrice || sort !== "smart" || radius !== "25";
 
   const resetFilters = () => {
     const next = new URLSearchParams({ lat, lng, area: areaName });
@@ -62,7 +76,8 @@ export default function Search() {
   }, [category, lat, lng, radius, minRating, maxPrice, sort]);
 
   useEffect(() => {
-    fetchResults();
+    const t = setTimeout(() => fetchResults(), 350);
+    return () => clearTimeout(t);
   }, [fetchResults]);
 
   const [locating, setLocating] = useState(false);
@@ -104,7 +119,7 @@ export default function Search() {
 
   const activeCategory = categories.find((c) => c.slug === category);
 
-  const activeFilterCount = [minRating && "rating", maxPrice && "price", sort !== "smart" && "sort"].filter(Boolean).length + (radius !== "10" ? 1 : 0);
+  const activeFilterCount = [minRating && "rating", maxPrice && "price", sort !== "smart" && "sort"].filter(Boolean).length + (radius !== "25" ? 1 : 0);
 
   /* ── Filter panel (used in sidebar + mobile drawer) ── */
   const FilterPanel = (
@@ -227,17 +242,23 @@ export default function Search() {
       {categories.map((c) => (
         <button
           key={c._id}
-          onClick={() => setParam("category", c.slug)}
+          onClick={() => {
+            setParam("category", c.slug);
+            if (filtersOpen) setFiltersOpen(false);
+          }}
           className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-colors ${
             category === c.slug
               ? "bg-brand-600 text-white font-medium"
               : "text-zinc-600 hover:bg-zinc-100"
           }`}
         >
-          <span className={category === c.slug ? "text-white/80" : "text-zinc-400"}>
-            {category === c.slug ? "●" : "○"}
-          </span>
+          <span className="text-base leading-none">{CATEGORY_EMOJI[c.slug] || "🛠️"}</span>
           <span className="text-left">{c.name}</span>
+          {category === c.slug && (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="ml-auto w-4 h-4">
+              <path d="m5 12 5 5L20 7" />
+            </svg>
+          )}
         </button>
       ))}
     </div>
@@ -311,8 +332,14 @@ export default function Search() {
         {/* ── Results column ── */}
         <main className="flex-1 min-w-0">
           {error && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-              {error}
+            <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex flex-wrap items-center gap-3">
+              <span className="flex-1 min-w-[200px]">{error}</span>
+              <button
+                onClick={fetchResults}
+                className="px-4 py-2 rounded-full bg-red-600 hover:bg-red-500 text-white text-xs font-medium transition-colors"
+              >
+                Try again
+              </button>
             </div>
           )}
 
@@ -325,21 +352,49 @@ export default function Search() {
           )}
 
           {providers && providers.length === 0 && (
-            <div className="text-center py-20 bg-white rounded-2xl border border-zinc-200">
+            <div className="text-center py-16 bg-white rounded-2xl border border-zinc-200">
               <div className="text-4xl">🔍</div>
               <p className="mt-4 font-medium text-zinc-700">No providers found</p>
               <p className="text-sm text-zinc-500 mt-1">
-                Try increasing the distance radius or clearing filters.
+                Try widening the search radius or clearing filters.
               </p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                {radius !== "50" && (
+                  <button
+                    onClick={() => setParam("radius", "50")}
+                    className="px-4 py-2 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-sm font-medium transition-colors"
+                  >
+                    Search within 50 km
+                  </button>
+                )}
+                {hasFilters && (
+                  <button
+                    onClick={resetFilters}
+                    className="px-4 py-2 rounded-full border border-zinc-300 text-zinc-600 hover:bg-zinc-100 text-sm transition-colors"
+                  >
+                    Clear all filters
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
           {providers && providers.length > 0 && (
             <>
-              <p className="text-sm text-zinc-500 mb-3">
-                {providers.length} provider{providers.length > 1 ? "s" : ""} found
-                {radius && <span className="text-zinc-400"> · within {radius} km</span>}
-              </p>
+              <div className="flex flex-wrap items-center gap-2 mb-4">
+                <p className="text-sm text-zinc-500">
+                  {providers.length} provider{providers.length > 1 ? "s" : ""} found
+                  <span className="text-zinc-400"> · within {radius} km of {areaName}</span>
+                </p>
+                {category && (
+                  <FilterChip label={categories.find((c) => c.slug === category)?.name || category} onClear={() => setParam("category", "")} />
+                )}
+                {minRating && <FilterChip label={`${minRating}★ & up`} onClear={() => setParam("minRating", "")} />}
+                {maxPrice && <FilterChip label={`Under ₹${maxPrice}`} onClear={() => setParam("maxPrice", "")} />}
+                {sort !== "smart" && (
+                  <FilterChip label={{ rating: "Top rated", price: "Lowest price", distance: "Nearest" }[sort] || sort} onClear={() => setParam("sort", "smart")} />
+                )}
+              </div>
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                 {providers.map((p) => (
                   <ProviderCard key={p._id} provider={p} />
