@@ -24,6 +24,7 @@ export default function Booking() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [summary, setSummary] = useState(null);
 
   useEffect(() => {
     api
@@ -67,8 +68,9 @@ export default function Booking() {
         problemDescription: form.problemDescription,
         additionalInstructions: form.additionalInstructions,
       });
+      setSummary({ date: form.serviceDate, slot: form.timeSlot });
       setDone(true);
-      setTimeout(() => navigate("/my-bookings"), 1500);
+      setTimeout(() => navigate("/my-bookings"), 4000);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -93,12 +95,27 @@ export default function Booking() {
 
   if (done) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <div className="text-5xl">✅</div>
-        <h1 className="text-3xl font-display font-medium tracking-tight text-zinc-900 mt-4">Booking request sent!</h1>
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <div className="w-20 h-20 mx-auto rounded-full bg-emerald-100 grid place-items-center">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-10 h-10 text-emerald-600">
+            <path d="m5 12 5 5L20 7" />
+          </svg>
+        </div>
+        <h1 className="text-3xl font-display font-medium tracking-tight text-zinc-900 mt-5">Booking request sent!</h1>
         <p className="text-zinc-500 mt-2">
-          {provider.businessName} will confirm shortly. Redirecting to your bookings…
+          {provider.businessName} will confirm shortly — you'll get a notification the moment they accept.
         </p>
+        {summary && (
+          <div className="mt-6 bg-white rounded-2xl border border-zinc-200 p-5 text-sm text-left space-y-2 shadow-sm">
+            <div className="flex justify-between"><span className="text-zinc-400">Date</span><span className="font-medium text-zinc-800">{new Date(summary.date + "T00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</span></div>
+            <div className="flex justify-between"><span className="text-zinc-400">Time</span><span className="font-medium text-zinc-800">{summary.slot.replace("-", " – ")}</span></div>
+            <div className="flex justify-between"><span className="text-zinc-400">Estimated</span><span className="font-medium text-zinc-800">₹{provider.startingPrice}</span></div>
+          </div>
+        )}
+        <Link to="/my-bookings" className="mt-6 inline-flex items-center gap-2 px-7 py-3 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 text-white font-medium text-sm shadow-lg shadow-brand-600/25">
+          Go to my bookings →
+        </Link>
+        <p className="text-xs text-zinc-400 mt-3">Redirecting automatically…</p>
       </div>
     );
   }
@@ -118,11 +135,13 @@ export default function Booking() {
 
       {/* Provider summary */}
       <div className="mt-4 bg-white rounded-xl border border-zinc-200 p-5 flex items-center gap-4">
-        <div className="w-14 h-14 rounded-full bg-zinc-100 border border-zinc-200 overflow-hidden grid place-items-center text-xl shrink-0">
+        <div className="w-14 h-14 rounded-full bg-gradient-to-br from-brand-100 to-brand-300 border border-brand-200 overflow-hidden grid place-items-center shrink-0">
           {provider.photo ? (
             <img src={provider.photo} alt="" className="w-full h-full object-cover" />
           ) : (
-            "🛠️"
+            <span className="font-bold text-brand-700">
+              {provider.businessName?.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+            </span>
           )}
         </div>
         <div className="flex-1">
@@ -146,14 +165,36 @@ export default function Booking() {
 
         <div>
           <label className={labelCls}>Service date</label>
-          <input
-            type="date"
-            required
-            min={todayStr()}
-            value={form.serviceDate}
-            onChange={(e) => setForm({ ...form, serviceDate: e.target.value, timeSlot: "" })}
-            className={inputCls}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="date"
+              required
+              min={todayStr()}
+              value={form.serviceDate}
+              onChange={(e) => setForm({ ...form, serviceDate: e.target.value, timeSlot: "" })}
+              className={`${inputCls} flex-1 min-w-[160px]`}
+            />
+            {[
+              { label: "Today", d: 0 },
+              { label: "Tomorrow", d: 1 },
+            ].map(({ label, d }) => {
+              const val = new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => setForm({ ...form, serviceDate: val, timeSlot: "" })}
+                  className={`px-4 py-2.5 rounded-xl border text-sm font-medium transition-colors ${
+                    form.serviceDate === val
+                      ? "border-brand-500 bg-brand-50 text-brand-700"
+                      : "border-zinc-300 text-zinc-600 hover:border-brand-400"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div>
@@ -227,17 +268,25 @@ export default function Booking() {
           />
         </div>
 
-        <p className="text-xs text-zinc-400">
-          Payment is cash-on-service after the job is done. The final price may vary based on the
-          actual work.
-        </p>
+        <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-zinc-500 px-1">
+          <span className="flex items-center gap-1.5">🔐 OTP-verified visit start</span>
+          <span className="flex items-center gap-1.5">📍 Live tracking once accepted</span>
+          <span className="flex items-center gap-1.5">💵 Pay after the job is done</span>
+        </div>
 
         <button
           type="submit"
           disabled={submitting}
-          className="w-full py-3 rounded-full bg-brand-600 hover:bg-brand-500 text-white font-medium disabled:opacity-60"
+          className="w-full py-3.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white font-medium disabled:opacity-60 active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-lg shadow-brand-600/25"
         >
-          {submitting ? "Sending request…" : "Request booking"}
+          {submitting ? (
+            <>
+              <span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+              Sending request…
+            </>
+          ) : (
+            <>Request booking →</>
+          )}
         </button>
       </form>
     </div>

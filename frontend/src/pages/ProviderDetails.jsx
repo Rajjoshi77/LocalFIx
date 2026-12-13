@@ -41,11 +41,33 @@ export default function ProviderDetails() {
   }
 
   if (!provider) {
-    return <div className="max-w-5xl mx-auto px-4 py-10 text-zinc-500">Loading profile…</div>;
+    return (
+      <div className="max-w-5xl mx-auto px-4 py-8">
+        <div className="h-4 w-40 bg-zinc-200 rounded animate-pulse" />
+        <div className="mt-4 bg-white rounded-2xl border border-zinc-200 p-6 flex flex-wrap gap-6 items-start">
+          <div className="w-24 h-24 rounded-full bg-zinc-200 animate-pulse shrink-0" />
+          <div className="flex-1 min-w-[240px] space-y-3 py-2">
+            <div className="h-7 w-64 bg-zinc-200 rounded animate-pulse" />
+            <div className="h-4 w-80 bg-zinc-100 rounded animate-pulse" />
+            <div className="h-4 w-48 bg-zinc-100 rounded animate-pulse" />
+            <div className="flex gap-2 pt-2">{[...Array(3)].map((_, i) => <div key={i} className="h-6 w-24 bg-zinc-100 rounded-full animate-pulse" />)}</div>
+          </div>
+          <div className="space-y-2 text-right">
+            <div className="h-8 w-24 bg-zinc-200 rounded animate-pulse ml-auto" />
+            <div className="h-10 w-32 bg-brand-100 rounded-full animate-pulse" />
+          </div>
+        </div>
+        <div className="mt-4 bg-white rounded-xl border border-zinc-200 p-6 space-y-2">
+          <div className="h-5 w-24 bg-zinc-200 rounded animate-pulse" />
+          <div className="h-4 w-full bg-zinc-100 rounded animate-pulse" />
+          <div className="h-4 w-2/3 bg-zinc-100 rounded animate-pulse" />
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
+    <div className="max-w-5xl mx-auto px-4 py-8 pb-28 lg:pb-8">
       <Link to="/search" className="text-sm text-zinc-500 hover:text-brand-600">
         ← Back to search results
       </Link>
@@ -53,11 +75,13 @@ export default function ProviderDetails() {
       {/* Header card */}
       <Reveal>
       <div className="mt-4 bg-white rounded-2xl border border-zinc-200 p-6 flex flex-wrap gap-6 items-start shadow-sm">
-        <div className="w-24 h-24 rounded-full bg-zinc-100 border border-zinc-200 overflow-hidden grid place-items-center text-3xl shrink-0">
+        <div className="w-24 h-24 rounded-full bg-gradient-to-br from-brand-100 to-brand-300 border border-brand-200 overflow-hidden grid place-items-center shrink-0 shadow-inner">
           {provider.photo ? (
             <img src={provider.photo} alt={provider.businessName} className="w-full h-full object-cover" />
           ) : (
-            "🛠️"
+            <span className="text-2xl font-bold text-brand-700">
+              {provider.businessName?.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+            </span>
           )}
         </div>
 
@@ -113,9 +137,10 @@ export default function ProviderDetails() {
           {provider.availability?.isAvailable ? (
             <Link
               to={`/booking/${provider._id}`}
-              className="mt-3 inline-block px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-500 text-white font-medium text-sm"
+              className="mt-3 inline-flex items-center gap-2 px-7 py-3 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white font-medium text-sm active:scale-[0.97] transition-all shadow-lg shadow-brand-600/25"
             >
-              Book Now
+              Book now
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
             </Link>
           ) : (
             <span className="mt-3 inline-block px-7 py-2.5 rounded-full bg-zinc-300 text-white font-medium text-sm cursor-not-allowed">
@@ -140,7 +165,7 @@ export default function ProviderDetails() {
           Customer reviews ({reviews.length})
         </h2>
         {reviews.length === 0 ? (
-          <p className="text-sm text-zinc-500">No reviews yet.</p>
+          <p className="text-sm text-zinc-500">No reviews yet — verified ratings appear here after real completed jobs.</p>
         ) : (
           <div className="space-y-4">
             {reviews.map((r) => (
@@ -170,6 +195,22 @@ export default function ProviderDetails() {
           </div>
         )}
       </div>
+
+      {/* Sticky booking bar (mobile) — always-one-tap conversion */}
+      {provider.availability?.isAvailable && (
+        <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-zinc-200 pl-4 pr-20 py-3 flex items-center gap-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+          <div>
+            <div className="text-[11px] text-zinc-400 leading-tight">Starting from</div>
+            <div className="font-bold text-zinc-900 leading-tight">₹{provider.startingPrice}</div>
+          </div>
+          <Link
+            to={`/booking/${provider._id}`}
+            className="ml-auto px-7 py-2.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 text-white text-sm font-medium shadow-md shadow-brand-600/25"
+          >
+            Book now →
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
