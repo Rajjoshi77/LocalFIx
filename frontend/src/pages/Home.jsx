@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
 import ProviderCard from "../components/ProviderCard.jsx";
 import Reveal from "../components/Reveal.jsx";
@@ -150,27 +150,49 @@ export default function Home() {
           <Reveal delay={300}>
             <form
               onSubmit={submitSearch}
-              className="mt-10 max-w-2xl mx-auto bg-white rounded-full sm:rounded-full p-2 flex flex-col sm:flex-row gap-2 shadow-2xl shadow-black/30"
+              className="mt-10 max-w-2xl mx-auto bg-white rounded-2xl sm:rounded-full p-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 sm:gap-1 shadow-2xl shadow-black/40 text-left"
             >
-              <select
-                value={service}
-                onChange={(e) => setService(e.target.value)}
-                className="flex-1 px-5 py-3 rounded-full text-zinc-800 bg-zinc-50 focus:outline-none"
-              >
-                <option value="">Select a service…</option>
-                {categories.map((c) => (
-                  <option key={c._id} value={c.slug}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <input
-                value={citySearchText}
-                onChange={(e) => setCitySearchText(e.target.value)}
-                placeholder={city ? `${city.name} — or type any city` : "Your city — Mumbai, Delhi, Patna…"}
-                list="lf-cities"
-                className="flex-1 px-5 py-3 rounded-full text-zinc-800 bg-zinc-50 focus:outline-none"
-              />
+              {/* Service — custom-styled select */}
+              <label className="relative flex-1 min-w-0">
+                <span className="sr-only">Select a service</span>
+                <select
+                  value={service}
+                  onChange={(e) => setService(e.target.value)}
+                  className="w-full appearance-none pl-11 pr-8 py-3 rounded-xl sm:rounded-full text-zinc-800 bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-brand-500/40 cursor-pointer truncate"
+                >
+                  <option value="">Select a service…</option>
+                  {categories.map((c) => (
+                    <option key={c._id} value={c.slug}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-brand-600">
+                  <path d="M14.7 6.3a4.5 4.5 0 0 0 5.9 5.9L15 17.8a2 2 0 1 1-2.8-2.8l5.6-5.6a4.5 4.5 0 0 0-5.9-5.9L9.5 6a2 2 0 1 0 2.8 2.8l2.4-2.5z" />
+                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </label>
+
+              {/* Divider (desktop) */}
+              <span className="hidden sm:block w-px h-7 bg-zinc-200 mx-1 shrink-0" />
+
+              {/* City */}
+              <label className="relative flex-1 min-w-0">
+                <span className="sr-only">Your city</span>
+                <input
+                  value={citySearchText}
+                  onChange={(e) => setCitySearchText(e.target.value)}
+                  placeholder={city ? city.name : "Your city — Mumbai, Delhi, Patna…"}
+                  list="lf-cities"
+                  className="w-full pl-11 pr-4 py-3 rounded-xl sm:rounded-full text-zinc-800 bg-zinc-50 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-brand-600">
+                  <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+              </label>
               <datalist id="lf-cities">
                 {["Mumbai", "Delhi", "Bengaluru", "Hyderabad", "Chennai", "Kolkata", "Pune", "Jaipur", "Surat", "Lucknow"].map((n) => (
                   <option key={n} value={n} />
@@ -178,11 +200,22 @@ export default function Home() {
               </datalist>
               <button
                 type="submit"
-                className="px-7 py-3 rounded-full bg-brand-600 hover:bg-brand-500 text-white font-medium active:scale-[0.97] transition-transform"
+                className="px-7 py-3 rounded-xl sm:rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white font-medium active:scale-[0.97] transition-all flex items-center justify-center gap-2 shrink-0"
               >
                 Search
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                  <path d="M5 12h14m-6-6 6 6-6 6" />
+                </svg>
               </button>
             </form>
+          </Reveal>
+
+          <Reveal delay={400}>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-zinc-300">
+              {["🆔 ID-verified professionals", "⭐ Ratings from real jobs", "📍 Live tracking on every visit"].map((t) => (
+                <span key={t} className="flex items-center gap-1.5">{t}</span>
+              ))}
+            </div>
           </Reveal>
         </div>
       </section>
@@ -282,6 +315,11 @@ export default function Home() {
                       <div className="text-2xl">{CATEGORY_ICONS[c.icon] || "🛠️"}</div>
                       <div className="mt-1.5 font-display font-semibold">{c.name}</div>
                       <div className="text-xs text-zinc-300/90 mt-1 line-clamp-2">{c.description}</div>
+                      <span className="absolute top-3 right-3 w-7 h-7 rounded-full bg-white/15 backdrop-blur grid place-items-center opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5">
+                          <path d="M5 12h14m-6-6 6 6-6 6" />
+                        </svg>
+                      </span>
                     </div>
                   </a>
                 </Reveal>
@@ -325,6 +363,9 @@ export default function Home() {
             Top-Rated Professionals
           </h2>
           <p className="text-zinc-500 mt-3">Highest rated verified providers on GlobalFix</p>
+          <Link to="/search" className="inline-block mt-3 text-sm text-brand-600 hover:text-brand-700 font-medium">
+            Browse all professionals →
+          </Link>
         </Reveal>
         <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-5">
           {topPros.length === 0
