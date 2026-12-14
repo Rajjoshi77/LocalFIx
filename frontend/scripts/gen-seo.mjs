@@ -21,6 +21,7 @@ import {
   seoTitleFor,
   seoDescFor,
 } from "../src/data/seoData.js";
+import { BLOG_POSTS } from "../src/data/blog.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(__dirname, "..", "dist");
@@ -115,6 +116,42 @@ ${faqs.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join("
     .replace('<div id="root"></div>', `<div id="root"></div>\n  <noscript><div style="font-family:sans-serif;max-width:680px;margin:48px auto;padding:0 20px;line-height:1.6">${noscriptBody}</div></noscript>`);
 };
 
+const blogPageHtml = (post) => {
+  const title = escapeHtml(`${post.title} | GlobalFix Blog`);
+  const desc = escapeHtml(post.description);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.description,
+    datePublished: post.date,
+    author: { "@type": "Organization", name: "GlobalFix" },
+    publisher: { "@type": "Organization", name: "GlobalFix" },
+    mainEntityOfPage: `${SITE}/blog/${post.slug}`,
+  };
+  const headExtras = `
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="${SITE}/blog/${post.slug}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="${title}" />
+  <meta property="og:description" content="${desc}" />
+  <meta property="og:image" content="${SITE}/og-image.png" />
+  <meta property="og:url" content="${SITE}/blog/${post.slug}" />
+  <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`.trimStart();
+
+  const noscriptBody = `
+<h1>${escapeHtml(post.title)}</h1>
+<p>${escapeHtml(post.description)}</p>
+${post.sections.map((s) => `<h2>${escapeHtml(s.h2)}</h2>`).join("\n")}
+<p><a href="/blog">Read all GlobalFix guides</a></p>`;
+
+  return built
+    .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
+    .replace(/<meta\s+name="description"\s+content="[^"]*"/, `<meta name="description" content="${desc}"`)
+    .replace("</title>", `</title>${headExtras}`)
+    .replace('<div id="root"></div>', `<div id="root"></div>\n  <noscript><div style="font-family:sans-serif;max-width:680px;margin:48px auto;padding:0 20px;line-height:1.6">${noscriptBody}</div></noscript>`);
+};
+
 let count = 0;
 for (const p of allSeoPaths()) {
   const m = parseSeoSlug(p);
@@ -123,12 +160,23 @@ for (const p of allSeoPaths()) {
   fs.writeFileSync(path.join(dir, "index.html"), pageHtml(m.category, m.city));
   count++;
 }
-console.log(`prerendered ${count} SEO pages → dist/`);
+// Blog pages
+fs.mkdirSync(path.join(DIST, "blog"), { recursive: true });
+fs.writeFileSync(path.join(DIST, "blog", "index.html"), built);
+let blogCount = 1;
+for (const post of BLOG_POSTS) {
+  const dir = path.join(DIST, "blog", post.slug);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "index.html"), blogPageHtml(post));
+  blogCount++;
+}
+console.log(`prerendered ${count} SEO pages + ${blogCount} blog pages → dist/`);
 
 // ── Sitemap ──
 const urls = [
   { loc: `${SITE}/`, priority: "1.0" },
   { loc: `${SITE}/search`, priority: "0.8" },
+  { loc: `${SITE}/blog`, priority: "0.8" },
   ...SEO_CATEGORIES.map((c) => ({ loc: `${SITE}/${c.slug}`, priority: "0.9" })),
   ...SEO_CATEGORIES.flatMap((c) =>
     SEO_CITIES.map((city) => ({
@@ -136,6 +184,7 @@ const urls = [
       priority: "0.7",
     }))
   ),
+  ...BLOG_POSTS.map((p) => ({ loc: `${SITE}/blog/${p.slug}`, priority: "0.6" })),
 ];
 const today = new Date().toISOString().slice(0, 10);
 fs.writeFileSync(

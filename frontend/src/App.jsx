@@ -5,6 +5,8 @@ import Footer from "./components/Footer.jsx";
 import ChatBot from "./components/ChatBot.jsx";
 import { ToastProvider, ScrollToTop } from "./components/UX.jsx";
 import NotFound from "./pages/NotFound.jsx";
+import Blog from "./pages/Blog.jsx";
+import BlogPost from "./pages/BlogPost.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import Home from "./pages/Home.jsx";
 import SeoLanding from "./pages/SeoLanding.jsx";
@@ -91,6 +93,8 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/blog" element={<Blog />} />
+          <Route path="/blog/:slug" element={<BlogPost />} />
           <Route path="/:seoSlug" element={<SeoLanding />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

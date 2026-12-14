@@ -70,6 +70,11 @@ export default function Footer() {
               </Link>
             </li>
             <li>
+              <Link to="/blog" className="hover:text-brand-300 transition-colors">
+                Blog
+              </Link>
+            </li>
+            <li>
               <Link to="/login" className="hover:text-brand-300 transition-colors">
                 Login
               </Link>
