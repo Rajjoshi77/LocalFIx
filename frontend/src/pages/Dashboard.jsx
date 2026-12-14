@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { usePageTitle } from "../components/UX.jsx";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext.jsx"
 import Reveal from "../components/Reveal.jsx";
@@ -53,6 +54,7 @@ const ROLE_CARDS = {
 };
 
 export default function Dashboard() {
+  usePageTitle("Dashboard");
   const { user, providerProfile } = useAuth();
   const card = ROLE_CARDS[user.role] || ROLE_CARDS.customer;
   const [stats, setStats] = useState(null);

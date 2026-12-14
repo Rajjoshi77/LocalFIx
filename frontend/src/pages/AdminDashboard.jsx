@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { usePageTitle } from "../components/UX.jsx";
 import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 
@@ -24,6 +25,7 @@ const STATUS_LABELS = {
 };
 
 export default function AdminDashboard() {
+  usePageTitle("Admin Panel");
   const [tab, setTab] = useState("Overview");
   const [stats, setStats] = useState(null);
   const [bookingsByStatus, setBookingsByStatus] = useState({});

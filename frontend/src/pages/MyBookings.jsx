@@ -1,10 +1,12 @@
 import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
+import { usePageTitle } from "../components/UX.jsx";
 import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 import StarRating from "../components/StarRating.jsx";
 import TrackMap from "../components/TrackMap.jsx";
 import BookingChat from "../components/BookingChat.jsx";
+import { useToast } from "../components/UX.jsx";
 
 /* ── Razorpay payment modal ── */
 const loadRazorpayScript = () =>
@@ -18,6 +20,7 @@ const loadRazorpayScript = () =>
   });
 
 const PaymentModal = ({ booking, onClose, onPaid }) => {
+  const toast = useToast();
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState({ type: "", text: "" });
   const [wallet, setWallet] = useState(null);
@@ -30,6 +33,12 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
       .then(({ data }) => setWallet(data))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   const walletUse = wallet && useWallet ? Math.min(wallet.balance, amount) : 0;
   const payable = Math.round((amount - walletUse) * 100) / 100;
@@ -47,6 +56,7 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
         const { data } = await api.post(`/payments/mock-pay/${booking._id}`, {
           useWallet: walletUse,
         });
+        toast("Payment successful — thanks!", "ok");
         setMsg({ type: "ok", text: data.message });
         setTimeout(onPaid, 900);
         return;
@@ -67,6 +77,7 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
         handler: async (response) => {
           try {
             await api.post("/payments/verify", response);
+            toast("Payment successful — thanks!", "ok");
             setMsg({ type: "ok", text: "Payment successful ✓" });
             setTimeout(onPaid, 900);
           } catch (err) {
@@ -89,6 +100,7 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
       const { data } = await api.post(`/payments/cash/${booking._id}`, {
         useWallet: walletUse,
       });
+      toast("Cash payment recorded", "ok");
       setMsg({ type: "ok", text: data.message });
       setTimeout(onPaid, 900);
     } catch (err) {
@@ -196,6 +208,7 @@ const TimerChip = ({ startedAt }) => {
 
 /* OTP panel the customer shares with the professional */
 const OtpPanel = ({ booking, onRegenerate }) => {
+  const toast = useToast();
   const [busy, setBusy] = useState("");
   const type = booking.status === "accepted" ? "start" : booking.status === "in_progress" ? "end" : null;
   if (!type) return null;
@@ -208,7 +221,7 @@ const OtpPanel = ({ booking, onRegenerate }) => {
       await api.post(`/bookings/${booking._id}/otp/regenerate`, { type });
       onRegenerate();
     } catch (err) {
-      alert(getErrorMessage(err));
+      toast(getErrorMessage(err), "err");
     } finally {
       setBusy("");
     }
@@ -338,6 +351,7 @@ export const StatusBadge = ({ status }) => (
 );
 
 export default function MyBookings() {
+  usePageTitle("My Bookings");
   const [bookings, setBookings] = useState(null);
   const [error, setError] = useState("");
   const [msg, setMsg] = useState({ type: "", text: "" });
@@ -356,8 +370,7 @@ export default function MyBookings() {
       const { data } = await api.post(`/bookings/${id}/rebook`);
       setRebooking(null);
       load();
-      setMsg({ type: "ok", text: data.message });
-      setTimeout(() => setMsg({ type: "", text: "" }), 6000);
+      toast(data.message, "ok");
     } catch (err) {
       setRebooking(null);
       setMsg({ type: "err", text: getErrorMessage(err) });

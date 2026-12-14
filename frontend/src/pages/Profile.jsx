@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getErrorMessage } from "../services/api";
+import { usePageTitle } from "../components/UX.jsx";
 import api from "../services/api";
 import Reveal from "../components/Reveal.jsx";
 
 export default function Profile() {
+  usePageTitle("My Profile");
   const { user, updateUser } = useAuth();
   const [referral, setReferral] = useState(null);
   const [wallet, setWallet] = useState(null);

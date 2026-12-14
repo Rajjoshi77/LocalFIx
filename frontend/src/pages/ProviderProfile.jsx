@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { usePageTitle } from "../components/UX.jsx";
 import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -11,6 +12,7 @@ const inputCls =
 const labelCls = "block text-sm font-medium text-zinc-700 mb-1";
 
 export default function ProviderProfile() {
+  usePageTitle("My Services");
   const { providerProfile, setProviderProfile } = useAuth();
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState(null);

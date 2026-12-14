@@ -3,6 +3,7 @@ import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 import BookingChat from "../components/BookingChat.jsx";
 import { StatusBadge } from "./MyBookings.jsx";
+import { useToast, usePageTitle } from "../components/UX.jsx";
 import { getPosition } from "../utils/locations.js";
 
 /* ── Arrival → Selfie → Start OTP → Photos → End OTP workflow ── */
@@ -356,6 +357,7 @@ const FILTER_MAP = Object.fromEntries(
 );
 
 export default function ProviderBookings() {
+  usePageTitle("Booking Requests");
   const [bookings, setBookings] = useState(null);
   const [stats, setStats] = useState(null);
   const [payments, setPayments] = useState(null);
@@ -401,6 +403,7 @@ export default function ProviderBookings() {
     setBusyId(id);
     try {
       await api.patch(`/bookings/${id}/status`, { status });
+      toast(status === "accepted" ? "Booking accepted — customer notified" : "Booking rejected", "ok");
       load();
     } catch (err) {
       setError(getErrorMessage(err));

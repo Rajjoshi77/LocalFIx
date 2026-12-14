@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
+import { usePageTitle } from "../components/UX.jsx";
 import api, { getErrorMessage } from "../services/api";
 import Reveal from "../components/Reveal.jsx";
 import ProviderCard from "../components/ProviderCard";
@@ -20,6 +21,7 @@ function FilterChip({ label, onClear }) {
 }
 
 export default function Search() {
+  usePageTitle("Search services");
   const [searchParams, setSearchParams] = useSearchParams();
   const [categories, setCategories] = useState([]);
   const [providers, setProviders] = useState(null);

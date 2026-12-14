@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
+import { usePageTitle } from "../components/UX.jsx";
 import api, { getErrorMessage } from "../services/api";
 
 const inputCls =
@@ -9,6 +10,7 @@ const labelCls = "block text-sm font-medium text-zinc-700 mb-1";
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
 export default function Booking() {
+  usePageTitle("Book appointment");
   const { providerId } = useParams();
   const navigate = useNavigate();
   const [provider, setProvider] = useState(null);

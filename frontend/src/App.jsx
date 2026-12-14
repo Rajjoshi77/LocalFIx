@@ -3,6 +3,8 @@ import { useAuth } from "./context/AuthContext.jsx";
 import Navbar from "./components/Navbar.jsx";
 import Footer from "./components/Footer.jsx";
 import ChatBot from "./components/ChatBot.jsx";
+import { ToastProvider, ScrollToTop } from "./components/UX.jsx";
+import NotFound from "./pages/NotFound.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import Home from "./pages/Home.jsx";
 import SeoLanding from "./pages/SeoLanding.jsx";
@@ -21,6 +23,8 @@ import ProviderBookings from "./pages/ProviderBookings.jsx";
 
 export default function App() {
   return (
+    <ToastProvider>
+    <ScrollToTop />
     <div className="min-h-screen flex flex-col bg-paper text-zinc-800 lg:pl-[104px]">
       <Navbar />
       <main className="flex-1">
@@ -88,11 +92,12 @@ export default function App() {
             }
           />
           <Route path="/:seoSlug" element={<SeoLanding />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <Footer />
       <ChatBot />
     </div>
+    </ToastProvider>
   );
 }
