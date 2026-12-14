@@ -346,13 +346,10 @@ const EARNED = ["completed", "reviewed"];
 const FILTERS = [
   { key: "all", label: "All" },
   { key: "active", label: "Active" },
-  { key: "history", label: "History" },
   { key: "pending", label: "Pending" },
-  { key: "accepted", label: "Accepted" },
   { key: "in_progress", label: "In progress" },
   { key: "history2", label: "Completed", statuses: EARNED },
-  { key: "rejected", label: "Rejected" },
-  { key: "cancelled", label: "Cancelled" },
+  { key: "history", label: "History" },
 ];
 const FILTER_MAP = Object.fromEntries(
   FILTERS.map((f) => [f.key, f.statuses || (f.key === "all" ? null : f.key === "active" ? ["pending", "accepted", "in_progress"] : f.key === "history" ? [...EARNED, "rejected", "cancelled"] : [f.key])])
@@ -382,6 +379,21 @@ export default function ProviderBookings() {
 
   useEffect(() => {
     load();
+  }, []);
+
+  // Never miss a new request: refresh every 30s + on tab focus
+  useEffect(() => {
+    const t = setInterval(load, 30000);
+    const onFocus = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
   }, []);
 
   const setStatus = async (id, status) => {
@@ -493,9 +505,19 @@ export default function ProviderBookings() {
 
       <div className="mt-6 space-y-3">
         {visible?.map((b) => (
-          <div key={b._id} className="bg-white rounded-xl border border-zinc-200 p-5">
+          <div key={b._id} className={`bg-white rounded-xl border border-zinc-200 p-5 ${b.status === "pending" ? "border-l-4 border-l-amber-400" : ""}`}>
             <div className="flex flex-wrap items-start gap-4">
-              <div className="flex-1 min-w-[220px]">
+              <div className="flex items-start gap-3 flex-1 min-w-[220px]">
+                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-brand-100 to-brand-300 border border-brand-200 overflow-hidden grid place-items-center shrink-0">
+                  {b.customerId?.photo ? (
+                    <img src={b.customerId.photo} alt="" loading="lazy" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="font-bold text-brand-700 text-sm">
+                      {(b.customerId?.name || "C").split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="font-semibold text-zinc-900">
                     {b.customerId?.name || "Customer"}
@@ -515,6 +537,7 @@ export default function ProviderBookings() {
                 {b.additionalInstructions && (
                   <p className="text-sm text-zinc-500 mt-1">ℹ️ {b.additionalInstructions}</p>
                 )}
+                </div>
               </div>
               <div className="text-right">
                 <div className="text-xs text-zinc-400">
@@ -540,16 +563,16 @@ export default function ProviderBookings() {
                   <button
                     disabled={busyId === b._id}
                     onClick={() => setStatus(b._id, "rejected")}
-                    className="text-sm px-4 py-2 rounded-lg border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-50"
+                    className="text-sm px-5 py-2 rounded-full border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-50 transition-colors"
                   >
                     Reject
                   </button>
                   <button
                     disabled={busyId === b._id}
                     onClick={() => setStatus(b._id, "accepted")}
-                    className="text-sm px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white disabled:opacity-50"
+                    className="text-sm px-5 py-2 rounded-full bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 text-white disabled:opacity-50 transition-all shadow-sm shadow-green-600/25"
                   >
-                    Accept
+                    {busyId === b._id ? "Accepting…" : "✓ Accept"}
                   </button>
                 </>
               )}

@@ -19,7 +19,7 @@ const ROLE_CARDS = {
         to: "/my-bookings",
         note: "Track requests, view status and cancel bookings",
       },
-      { label: "My Profile", to: null, note: "Profile editing coming next" },
+      { label: "My Profile", to: "/profile", note: "Email verification, wallet, referral code" },
     ],
   },
   provider: {
@@ -141,9 +141,12 @@ export default function Dashboard() {
             <Link
               key={item.label}
               to={item.to}
-              className="bg-white rounded-xl border border-zinc-200 p-6 hover:border-brand-400 hover:shadow-md transition-all"
+              className="bg-white rounded-xl border border-zinc-200 p-6 hover:border-brand-400 hover:shadow-md hover:-translate-y-0.5 transition-all group"
             >
               {inner}
+              <span className="mt-3 inline-flex items-center gap-1 text-sm text-brand-600 font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+                Open →
+              </span>
             </Link>
           ) : (
             <div
