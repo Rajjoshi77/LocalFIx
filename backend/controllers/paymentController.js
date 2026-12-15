@@ -350,16 +350,6 @@ export const payCash = asyncHandler(async (req, res) => {
   const amount = booking.finalBill?.amount || booking.estimatedPrice;
   const share = split(amount);
   const walletUse = await resolveWalletUse(req, amount);
-  if (walletUse > 0) {
-    const newBalance = await debitWalletGuarded(req.user._id, walletUse, {
-      source: "booking_payment",
-      note: "Wallet credits used towards cash booking",
-      bookingId: booking._id,
-    });
-    if (newBalance === null) {
-      throw new ApiError(409, "Wallet balance changed — please retry");
-    }
-  }
   const payment = await Payment.findOneAndUpdate(
     { bookingId: booking._id },
     {
@@ -370,14 +360,25 @@ export const payCash = asyncHandler(async (req, res) => {
       walletUsed: walletUse,
       ...share,
       method: "cash",
-      status: "paid",
-      paidAt: new Date(),
+      status: "created", // pending provider confirmation — customer can't self-confirm
+      paidAt: null,
     },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
 
-  booking.paymentStatus = "cash";
-  await booking.save();
+  if (walletUse > 0 && payment.walletDebitedForCash !== true) {
+    // Wallet credits held, not spent — returned if the provider disputes
+    const newBalance = await debitWalletGuarded(req.user._id, walletUse, {
+      source: "booking_payment",
+      note: "Wallet credits held towards cash booking (pending confirmation)",
+      bookingId: booking._id,
+    });
+    if (newBalance === null) {
+      throw new ApiError(409, "Wallet balance changed — please retry");
+    }
+    payment.walletDebitedForCash = true;
+    await payment.save();
+  }
 
   const provider = await Provider.findById(booking.providerId).select("userId");
   if (provider) {
@@ -385,13 +386,109 @@ export const payCash = asyncHandler(async (req, res) => {
       userId: provider.userId,
       bookingId: booking._id,
       type: "booking_status",
-      title: "Cash payment recorded",
-      message: `Customer marked ₹${amount} as paid in cash. Your share: ₹${share.providerAmount}.`,
+      title: "Confirm cash received",
+      message: `Customer says they paid ₹${amount} in cash. Please confirm or dispute it — your share: ₹${share.providerAmount}.`,
       link: "/provider/bookings",
     });
   }
 
-  res.json({ success: true, payment, message: "Cash payment recorded ✓" });
+  res.json({ success: true, payment, message: "Cash marked — waiting for the professional to confirm ✓" });
+});
+
+// POST /api/payments/cash/:bookingId/confirm — provider confirms/disputes cash,
+// or directly marks cash received when the customer didn't mark it
+export const confirmCash = asyncHandler(async (req, res) => {
+  const provider = await Provider.findOne({ userId: req.user._id });
+  if (!provider) throw new ApiError(404, "Provider profile not found");
+
+  const booking = await Booking.findById(req.params.bookingId);
+  if (!booking) throw new ApiError(404, "Booking not found");
+  if (String(booking.providerId) !== String(provider._id)) {
+    throw new ApiError(403, "You can only manage your own bookings");
+  }
+  if (!["completed", "reviewed"].includes(booking.status)) {
+    throw new ApiError(400, "Cash is confirmed only after the job is completed");
+  }
+
+  const confirm = req.body?.confirm !== false; // default true
+  let payment = await Payment.findOne({ bookingId: booking._id });
+
+  if (payment?.status === "paid") {
+    return res.json({ success: true, alreadyRecorded: true, payment });
+  }
+
+  if (!payment) {
+    // Provider directly marks cash received (customer never marked it)
+    if (!confirm) throw new ApiError(400, "Nothing to dispute");
+    const amount = booking.finalBill?.amount || booking.estimatedPrice;
+    const share = split(amount);
+    payment = await Payment.create({
+      bookingId: booking._id,
+      customerId: booking.customerId,
+      providerId: provider._id,
+      amount,
+      walletUsed: 0,
+      ...share,
+      method: "cash",
+      status: "paid",
+      paidAt: new Date(),
+    });
+    booking.paymentStatus = "cash";
+    await booking.save();
+    await Notification.create({
+      userId: booking.customerId,
+      bookingId: booking._id,
+      type: "booking_status",
+      title: "Cash payment recorded",
+      message: `The professional marked ₹${amount} as received in cash.`,
+      link: "/my-bookings",
+    });
+    return res.json({ success: true, message: "Cash received recorded ✓", payment });
+  }
+
+  if (payment.method !== "cash" || payment.status !== "created") {
+    throw new ApiError(409, "This payment is not awaiting cash confirmation");
+  }
+
+  if (confirm) {
+    payment.status = "paid";
+    payment.paidAt = new Date();
+    await payment.save();
+    booking.paymentStatus = "cash";
+    await booking.save();
+    await Notification.create({
+      userId: booking.customerId,
+      bookingId: booking._id,
+      type: "booking_status",
+      title: "Cash payment confirmed ✓",
+      message: `The professional confirmed receiving ₹${payment.amount} in cash.`,
+      link: "/my-bookings",
+    });
+    return res.json({ success: true, message: "Cash received confirmed ✓", payment });
+  }
+
+  // Dispute — provider says cash was NOT received: void the claim, return held credits
+  payment.status = "failed";
+  await payment.save();
+  if (payment.walletUsed > 0 && payment.walletDebitedForCash) {
+    await creditWallet(payment.customerId, payment.walletUsed, {
+      source: "refund",
+      note: "Cash claim disputed — held wallet credits returned",
+      bookingId: booking._id,
+    });
+    payment.walletDebitedForCash = false;
+    payment.walletUsed = 0;
+    await payment.save();
+  }
+  await Notification.create({
+    userId: booking.customerId,
+    bookingId: booking._id,
+    type: "booking_status",
+    title: "Cash payment disputed",
+    message: `The professional did not receive the cash. If you did pay, please settle with them directly or pay online.`,
+    link: "/my-bookings",
+  });
+  res.json({ success: true, message: "Cash claim disputed — booking stays unpaid", payment });
 });
 
 // GET /api/payments/booking/:bookingId — payment status for one booking

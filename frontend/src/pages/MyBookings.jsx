@@ -662,6 +662,15 @@ export default function MyBookings() {
                   💳 Pay ₹{(b.finalBill?.amount ?? b.estimatedPrice).toLocaleString("en-IN")}
                 </button>
               )}
+              {(() => {
+                const pay = paymentsByBooking[b._id];
+                if (!pay) return null;
+                if (pay.status === "created" && pay.method === "cash")
+                  return <span className="text-sm px-4 py-2 rounded-full bg-amber-50 text-amber-700 border border-amber-200">⏳ Waiting for the professional to confirm cash</span>;
+                if (pay.status === "failed" && pay.method === "cash")
+                  return <span className="text-sm px-4 py-2 rounded-full bg-red-50 text-red-700 border border-red-200">Cash claim disputed — please settle or pay online</span>;
+                return null;
+              })()}
               {b.paymentStatus !== "unpaid" && ["completed", "reviewed"].includes(b.status) && (() => {
                 const pay = paymentsByBooking[b._id];
                 if (!pay || pay.status !== "paid") return null;

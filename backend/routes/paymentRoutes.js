@@ -22,6 +22,7 @@ import {
   requestRefund,
   listRefunds,
   decideRefund,
+  confirmCash,
 } from "../controllers/paymentController.js";
 import { razorpayWebhook } from "../controllers/webhookController.js";
 
@@ -46,6 +47,7 @@ router.get("/booking/:bookingId", getBookingPayment);
 router.get("/my", authorize("customer"), getMyPayments);
 
 // Provider
+router.post("/cash/:bookingId/confirm", payLimiter, authorize("provider"), confirmCash);
 router.get("/provider", authorize("provider"), getProviderPayments);
 
 export default router;

@@ -419,6 +419,20 @@ export default function ProviderBookings() {
     }
   };
 
+  const confirmCash = async (id, confirm) => {
+    setBusyId(id);
+    setError("");
+    try {
+      const { data } = await api.post(`/payments/cash/${id}/confirm`, { confirm });
+      toast(data.message, "ok");
+      load();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const statuses = FILTER_MAP[filter];
   const visible = bookings?.filter((b) => !statuses || statuses.includes(b.status));
   const count = (f) => {
@@ -585,6 +599,36 @@ export default function ProviderBookings() {
                     {busyId === b._id ? "Accepting…" : "✓ Accept"}
                   </button>
                 </>
+              )}
+              {b.payment?.status === "cash_pending" && (
+                <div className="w-full flex flex-wrap items-center gap-2 justify-end">
+                  <span className="text-sm text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full">
+                    ⏳ Customer says they paid ₹{b.payment.amount.toLocaleString("en-IN")} cash
+                  </span>
+                  <button
+                    disabled={busyId === b._id}
+                    onClick={() => confirmCash(b._id, true)}
+                    className="text-sm px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium disabled:opacity-50"
+                  >
+                    {busyId === b._id ? "…" : "✓ Confirm received"}
+                  </button>
+                  <button
+                    disabled={busyId === b._id}
+                    onClick={() => confirmCash(b._id, false)}
+                    className="text-sm px-4 py-2 rounded-full border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-50"
+                  >
+                    ✕ I didn't receive it
+                  </button>
+                </div>
+              )}
+              {EARNED.includes(b.status) && b.payment?.status === "unpaid" && (
+                <button
+                  disabled={busyId === b._id}
+                  onClick={() => confirmCash(b._id, true)}
+                  className="text-sm px-4 py-2 rounded-full bg-white border border-zinc-300 text-zinc-700 hover:border-emerald-400 hover:text-emerald-700 transition-colors disabled:opacity-50"
+                >
+                  💵 Mark cash received
+                </button>
               )}
               {EARNED.includes(b.status) && (
                 <span

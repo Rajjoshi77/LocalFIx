@@ -68,6 +68,9 @@ const paymentSchema = new mongoose.Schema(
       adminNote: { type: String, maxlength: 500 },
       processedAt: { type: Date },
     },
+
+    // Cash two-way confirmation (customer marks → provider confirms/disputes)
+    walletDebitedForCash: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

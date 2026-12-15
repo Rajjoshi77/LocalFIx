@@ -220,7 +220,9 @@ export const getProviderBookings = asyncHandler(async (req, res) => {
               providerAmount: pay.providerAmount,
               paidAt: pay.paidAt,
             }
-          : { status: "unpaid", amount: b.finalBill?.amount || b.estimatedPrice };
+          : pay && pay.status === "created" && pay.method === "cash"
+            ? { status: "cash_pending", method: "cash", amount: pay.amount }
+            : { status: "unpaid", amount: b.finalBill?.amount || b.estimatedPrice };
       return obj;
     }),
   });
