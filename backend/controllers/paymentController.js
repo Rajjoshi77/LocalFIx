@@ -162,6 +162,7 @@ export const verifyPayment = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Missing Razorpay verification fields");
   }
 
+  // Gate 1 — HMAC signature proves order|payment came from Razorpay
   const expected = crypto
     .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
     .update(`${razorpay_order_id}|${razorpay_payment_id}`)
@@ -171,6 +172,9 @@ export const verifyPayment = asyncHandler(async (req, res) => {
     await Payment.findOneAndUpdate(
       { razorpayOrderId: razorpay_order_id },
       { status: "failed" }
+    );
+    console.warn(
+      `[PAYMENT] signature verification FAILED — order=${razorpay_order_id} ip=${req.ip}`
     );
     throw new ApiError(400, "Payment signature verification failed");
   }
@@ -182,6 +186,30 @@ export const verifyPayment = asyncHandler(async (req, res) => {
   if (String(booking.customerId) !== String(req.user._id)) {
     throw new ApiError(403, "Only the customer can verify this payment");
   }
+
+  // Gate 2 — confirm with Razorpay's API (source of truth): same order, same
+  // amount, actually captured. Protects against crafted callbacks/tampering.
+  try {
+    const rzpPayment = await client().payments.fetch(razorpay_payment_id);
+    if (rzpPayment.order_id !== razorpay_order_id) {
+      throw new ApiError(400, "Payment does not belong to this order");
+    }
+    if (Number(rzpPayment.amount) !== toPaise(payment.amount - payment.walletUsed)) {
+      console.warn(
+        `[PAYMENT] amount mismatch — order=${razorpay_order_id} expected=${toPaise(payment.amount - payment.walletUsed)} got=${rzpPayment.amount}`
+      );
+      throw new ApiError(400, "Payment amount mismatch");
+    }
+    if (rzpPayment.status !== "captured" && rzpPayment.status !== "authorized") {
+      throw new ApiError(400, `Payment not captured (status: ${rzpPayment.status})`);
+    }
+  } catch (err) {
+    // Re-throw our own ApiErrors; transient network errors from Razorpay fall
+    // through to signature-only verification (the webhook is the safety net).
+    if (err?.statusCode) throw err;
+    console.warn(`[PAYMENT] fetch verification unavailable: ${err.message}`);
+  }
+
   if (payment.status === "paid") {
     return res.json({ success: true, alreadyPaid: true, payment });
   }
@@ -199,14 +227,23 @@ export const verifyPayment = asyncHandler(async (req, res) => {
     }
   }
 
-  payment.status = "paid";
-  payment.razorpayPaymentId = razorpay_payment_id;
-  payment.razorpaySignature = razorpay_signature;
-  payment.paidAt = new Date();
-  await payment.save();
+  // Atomic paid transition — concurrent verify/webhook calls can't double-finalize
+  const paid = await Payment.findOneAndUpdate(
+    { _id: payment._id, status: { $ne: "paid" } },
+    {
+      status: "paid",
+      razorpayPaymentId: razorpay_payment_id,
+      razorpaySignature: razorpay_signature,
+      paidAt: new Date(),
+    },
+    { new: true }
+  );
+  if (!paid) {
+    return res.json({ success: true, alreadyPaid: true, payment });
+  }
 
-  await finalizeSuccess(payment, booking);
-  res.json({ success: true, payment, message: "Payment successful ✓" });
+  await finalizeSuccess(paid, booking);
+  res.json({ success: true, payment: paid, message: "Payment successful ✓" });
 });
 
 // POST /api/payments/mock-pay/:bookingId — sandbox only

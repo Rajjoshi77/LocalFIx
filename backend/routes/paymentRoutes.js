@@ -1,5 +1,16 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { protect, authorize } from "../middleware/auth.js";
+
+// Money endpoints get a tighter limit than the global one —
+// nobody legitimately creates/verifies orders more than a handful of times.
+const payLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { message: "Too many payment attempts. Please wait a few minutes." },
+});
 import {
   createOrder,
   verifyPayment,
@@ -19,10 +30,10 @@ router.post("/webhook", razorpayWebhook);
 router.use(protect);
 
 // Customer
-router.post("/create-order/:bookingId", authorize("customer"), createOrder);
-router.post("/verify", authorize("customer"), verifyPayment);
-router.post("/mock-pay/:bookingId", authorize("customer"), mockPay);
-router.post("/cash/:bookingId", authorize("customer"), payCash);
+router.post("/create-order/:bookingId", payLimiter, authorize("customer"), createOrder);
+router.post("/verify", payLimiter, authorize("customer"), verifyPayment);
+router.post("/mock-pay/:bookingId", payLimiter, authorize("customer"), mockPay);
+router.post("/cash/:bookingId", payLimiter, authorize("customer"), payCash);
 router.get("/booking/:bookingId", getBookingPayment);
 router.get("/my", authorize("customer"), getMyPayments);
 

@@ -48,17 +48,24 @@ export const razorpayWebhook = asyncHandler(async (req, res) => {
 
     const payment = await Payment.findOne({ razorpayOrderId: orderId });
     if (!payment) return res.json({ received: true, ignored: "unknown order" });
-    if (payment.status === "paid") {
-      return res.json({ received: true, alreadyProcessed: true }); // idempotent
+
+    // Atomic paid transition — idempotent across Razorpay's automatic retries
+    // and any race with the browser-side /verify call
+    const paid = await Payment.findOneAndUpdate(
+      { _id: payment._id, status: { $ne: "paid" } },
+      {
+        status: "paid",
+        razorpayPaymentId: rzpPayment.id,
+        paidAt: new Date(rzpPayment.captured_at ? rzpPayment.captured_at * 1000 : Date.now()),
+      },
+      { new: true }
+    );
+    if (!paid) {
+      return res.json({ received: true, alreadyProcessed: true });
     }
 
-    payment.status = "paid";
-    payment.razorpayPaymentId = rzpPayment.id;
-    payment.paidAt = new Date(rzpPayment.captured_at ? rzpPayment.captured_at * 1000 : Date.now());
-    await payment.save();
-
-    const booking = await Booking.findById(payment.bookingId);
-    if (booking) await finalizeSuccess(payment, booking);
+    const booking = await Booking.findById(paid.bookingId);
+    if (booking) await finalizeSuccess(paid, booking);
 
     return res.json({ received: true, processed: "payment.captured" });
   }
