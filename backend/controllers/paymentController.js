@@ -7,7 +7,7 @@ import Notification from "../models/Notification.js";
 import Provider from "../models/Provider.js";
 import { asyncHandler, ApiError } from "../utils/helpers.js";
 import { sendEmail, templates } from "../utils/mailer.js";
-import { debitWalletGuarded } from "../utils/wallet.js";
+import { debitWalletGuarded, creditWallet } from "../utils/wallet.js";
 
 // Razorpay Route: when the provider has a linked account and Route is enabled,
 // their share is transferred straight to their bank at capture time and the
@@ -482,3 +482,147 @@ export const getProviderPayments = asyncHandler(async (req, res) => {
     payments,
   });
 });
+
+// ── Refunds ────────────────────────────────────────────────────────────────
+// Customer requests → admin approves/rejects → gateway refund to source
+// (wallet portion returns as wallet credits). Commission follows the refund.
+
+// POST /api/payments/booking/:bookingId/refund-request — customer
+export const requestRefund = asyncHandler(async (req, res) => {
+  const booking = await loadBookingForCustomer(req);
+  const payment = await Payment.findOne({ bookingId: booking._id });
+  if (!payment || payment.status !== "paid") {
+    throw new ApiError(400, "Only paid bookings can be refunded");
+  }
+  if (payment.refund?.status && payment.refund.status !== "none") {
+    throw new ApiError(409, `Refund already ${payment.refund.status}`);
+  }
+
+  const reason = String(req.body?.reason || "").trim().slice(0, 500);
+  if (reason.length < 10) {
+    throw new ApiError(400, "Please describe the reason (at least 10 characters)");
+  }
+
+  payment.refund = {
+    status: "requested",
+    reason,
+    requestedAt: new Date(),
+  };
+  await payment.save();
+
+  res.json({
+    success: true,
+    message: "Refund request submitted — our team will review it shortly",
+    payment,
+  });
+});
+
+// GET /api/payments/refunds — admin: all refund requests
+export const listRefunds = asyncHandler(async (req, res) => {
+  const payments = await Payment.find({ "refund.status": { $ne: "none" } })
+    .sort({ "refund.requestedAt": -1 })
+    .limit(100)
+    .populate("customerId", "name email")
+    .populate("bookingId", "serviceDate address")
+    .populate({ path: "providerId", select: "businessName" });
+  res.json({ success: true, payments });
+});
+
+// POST /api/payments/refunds/:paymentId/decision — admin { approve, adminNote }
+export const decideRefund = asyncHandler(async (req, res) => {
+  const payment = await Payment.findById(req.params.paymentId);
+  if (!payment) throw new ApiError(404, "Payment not found");
+  if (payment.refund?.status !== "requested") {
+    throw new ApiError(409, "This refund is not pending");
+  }
+
+  const approve = Boolean(req.body?.approve);
+  const adminNote = String(req.body?.adminNote || "").trim().slice(0, 500);
+
+  if (!approve) {
+    payment.refund.status = "rejected";
+    payment.refund.adminNote = adminNote;
+    payment.refund.processedAt = new Date();
+    await payment.save();
+    await notifyRefundDecision(payment, false);
+    return res.json({ success: true, message: "Refund rejected", payment });
+  }
+
+  // Full refund: gateway portion back to source, wallet portion back as credits.
+  // Commission is returned in full (provider net is clawed back off-platform —
+  // in Route mode Razorpay reverses the transfer automatically).
+  const gatewayAmount = Math.round((payment.amount - payment.walletUsed) * 100) / 100;
+
+  if (payment.method === "razorpay" && payment.razorpayPaymentId) {
+    const refund = await client().payments.refund(payment.razorpayPaymentId, {
+      amount: toPaise(gatewayAmount),
+      speed: "normal",
+    });
+    payment.refund.razorpayRefundId = refund.id;
+  }
+
+  let walletCreditedBack = 0;
+  if (payment.walletUsed > 0) {
+    await creditWallet(payment.customerId, payment.walletUsed, {
+      source: "refund",
+      note: "Wallet credits returned with refunded payment",
+      bookingId: payment.bookingId,
+    });
+    walletCreditedBack = payment.walletUsed;
+  }
+
+  payment.refund.status = "processed";
+  payment.refund.amount = gatewayAmount;
+  payment.refund.walletCreditedBack = walletCreditedBack;
+  payment.refund.adminNote = adminNote;
+  payment.refund.processedAt = new Date();
+  payment.status = "refunded";
+  await payment.save();
+
+  // Keep the booking's ledger honest
+  const booking = await Booking.findById(payment.bookingId);
+  if (booking) {
+    booking.paymentStatus = "refunded";
+    await booking.save();
+  }
+
+  await notifyRefundDecision(payment, true);
+  res.json({ success: true, message: "Refund processed", payment });
+});
+
+const notifyRefundDecision = async (payment, approved) => {
+  const customer = await mongoose
+    .model("User")
+    .findById(payment.customerId)
+    .select("email name");
+  if (!customer) return;
+
+  const amountText =
+    payment.method === "razorpay"
+      ? `₹${payment.refund.amount} to your original payment method${payment.refund.walletCreditedBack ? ` + ₹${payment.refund.walletCreditedBack} wallet credits` : ""}`
+      : `₹${payment.refund.walletCreditedBack || payment.amount} as wallet credits`;
+
+  await Notification.create({
+    userId: payment.customerId,
+    bookingId: payment.bookingId,
+    type: "booking_status",
+    title: approved ? "Refund approved ✓" : "Refund request rejected",
+    message: approved
+      ? `Your refund of ${amountText} has been processed. It reflects in 3–5 working days.`
+      : `Your refund request was rejected. ${payment.refund.adminNote || ""}`.trim(),
+    link: "/my-bookings",
+  });
+
+  if (approved && customer.email) {
+    await sendEmail({
+      to: customer.email,
+      subject: `Refund processed — ₹${payment.refund.amount || payment.amount}`,
+      html: `<div style="font-family:Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px">
+        <h2 style="color:#18181b">Refund processed ✓</h2>
+        <p style="color:#52525b;font-size:14px">₹${payment.refund.amount || payment.amount} is on its way back to your original payment method (3–5 working days).${payment.refund.walletCreditedBack ? ` ₹${payment.refund.walletCreditedBack} was returned to your GlobalFix wallet.` : ""}</p>
+        ${payment.refund.adminNote ? `<p style="color:#71717a;font-size:13px">Note from our team: ${payment.refund.adminNote}</p>` : ""}
+      </div>`,
+      text: `Refund of ₹${payment.refund.amount || payment.amount} processed.`,
+    });
+  }
+};

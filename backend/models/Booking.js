@@ -59,7 +59,7 @@ const bookingSchema = new mongoose.Schema(
     paymentMethod: { type: String, default: "cash_on_service" },
     paymentStatus: {
       type: String,
-      enum: ["unpaid", "online", "cash"],
+      enum: ["unpaid", "online", "cash", "refunded"],
       default: "unpaid",
       index: true,
     },

@@ -19,6 +19,9 @@ import {
   getBookingPayment,
   getMyPayments,
   getProviderPayments,
+  requestRefund,
+  listRefunds,
+  decideRefund,
 } from "../controllers/paymentController.js";
 import { razorpayWebhook } from "../controllers/webhookController.js";
 
@@ -34,6 +37,11 @@ router.post("/create-order/:bookingId", payLimiter, authorize("customer"), creat
 router.post("/verify", payLimiter, authorize("customer"), verifyPayment);
 router.post("/mock-pay/:bookingId", payLimiter, authorize("customer"), mockPay);
 router.post("/cash/:bookingId", payLimiter, authorize("customer"), payCash);
+router.post("/booking/:bookingId/refund-request", payLimiter, authorize("customer"), requestRefund);
+
+// Admin
+router.get("/refunds", authorize("admin"), listRefunds);
+router.post("/refunds/:paymentId/decision", payLimiter, authorize("admin"), decideRefund);
 router.get("/booking/:bookingId", getBookingPayment);
 router.get("/my", authorize("customer"), getMyPayments);
 

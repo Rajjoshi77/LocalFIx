@@ -51,6 +51,23 @@ const paymentSchema = new mongoose.Schema(
 
     paidAt: { type: Date },
     receiptSent: { type: Boolean, default: false },
+
+    // Refund lifecycle (customer request → admin decision → gateway refund)
+    refund: {
+      status: {
+        type: String,
+        enum: ["none", "requested", "rejected", "processed"],
+        default: "none",
+        index: true,
+      },
+      reason: { type: String, maxlength: 500 },
+      requestedAt: { type: Date },
+      amount: { type: Number, min: 0 }, // gateway portion actually refunded
+      walletCreditedBack: { type: Number, min: 0, default: 0 },
+      razorpayRefundId: { type: String },
+      adminNote: { type: String, maxlength: 500 },
+      processedAt: { type: Date },
+    },
   },
   { timestamps: true }
 );

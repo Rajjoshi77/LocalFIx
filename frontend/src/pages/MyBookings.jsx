@@ -359,6 +359,10 @@ export default function MyBookings() {
   const [reviewForm, setReviewForm] = useState({ rating: 0, comment: "" });
   const [submittingReview, setSubmittingReview] = useState(false);
   const [payFor, setPayFor] = useState(null);
+  const [paymentsByBooking, setPaymentsByBooking] = useState({});
+  const [refundFor, setRefundFor] = useState(null);
+  const [refundReason, setRefundReason] = useState("");
+  const [refundBusy, setRefundBusy] = useState(false);
   const [trackingFor, setTrackingFor] = useState(null);
   const [rebooking, setRebooking] = useState(null);
   const [chatFor, setChatFor] = useState(null);
@@ -377,11 +381,38 @@ export default function MyBookings() {
     }
   };
 
-  const load = () =>
+  const submitRefund = async () => {
+    if (!refundFor) return;
+    setRefundBusy(true);
+    try {
+      const { data } = await api.post(`/payments/booking/${refundFor}/refund-request`, {
+        reason: refundReason,
+      });
+      toast(data.message, "ok");
+      setRefundFor(null);
+      setRefundReason("");
+      load();
+    } catch (err) {
+      toast(getErrorMessage(err), "err");
+    } finally {
+      setRefundBusy(false);
+    }
+  };
+
+  const load = () => {
     api
       .get("/bookings/my")
       .then((res) => setBookings(res.data.bookings))
       .catch((err) => setError(getErrorMessage(err)));
+    api
+      .get("/payments/my")
+      .then((res) =>
+        setPaymentsByBooking(
+          Object.fromEntries(res.data.payments.map((p) => [p.bookingId?._id || p.bookingId, p]))
+        )
+      )
+      .catch(() => {});
+  };
 
   useEffect(() => {
     load();
@@ -486,6 +517,39 @@ export default function MyBookings() {
           >
             Find a service
           </Link>
+        </div>
+      )}
+
+      {refundFor && (
+        <div className="fixed inset-0 z-50 bg-zinc-950/50 flex items-center justify-center p-4" onClick={() => setRefundFor(null)}>
+          <div className="bg-white rounded-2xl border border-zinc-200 p-6 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <p className="text-[11px] font-mono uppercase tracking-widest text-brand-600">Refund request</p>
+            <h3 className="font-display font-medium text-xl text-zinc-900 mt-1">Request a refund</h3>
+            <p className="text-sm text-zinc-500 mt-1">
+              Tell us what went wrong — our team reviews every request. Approved refunds go back to
+              your original payment method (3–5 working days).
+            </p>
+            <textarea
+              value={refundReason}
+              onChange={(e) => setRefundReason(e.target.value)}
+              rows={4}
+              maxLength={500}
+              placeholder="e.g. The professional cancelled after I paid / service was incomplete…"
+              className="mt-3 w-full rounded-xl border border-zinc-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none"
+            />
+            <div className="mt-4 flex gap-2 justify-end">
+              <button onClick={() => setRefundFor(null)} className="px-4 py-2 rounded-full text-sm text-zinc-600 hover:bg-zinc-100">
+                Cancel
+              </button>
+              <button
+                onClick={submitRefund}
+                disabled={refundBusy || refundReason.trim().length < 10}
+                className="px-5 py-2 rounded-full bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-700 disabled:opacity-50"
+              >
+                {refundBusy ? "Submitting…" : "Submit request"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -598,6 +662,26 @@ export default function MyBookings() {
                   💳 Pay ₹{(b.finalBill?.amount ?? b.estimatedPrice).toLocaleString("en-IN")}
                 </button>
               )}
+              {b.paymentStatus !== "unpaid" && ["completed", "reviewed"].includes(b.status) && (() => {
+                const pay = paymentsByBooking[b._id];
+                if (!pay || pay.status !== "paid") return null;
+                if (pay.refund?.status === "requested")
+                  return <span className="text-sm px-4 py-2 rounded-full bg-amber-50 text-amber-700 border border-amber-200">⏳ Refund requested</span>;
+                if (pay.refund?.status === "processed")
+                  return <span className="text-sm px-4 py-2 rounded-full bg-zinc-100 text-zinc-600">↩ Refunded</span>;
+                if (pay.refund?.status === "rejected")
+                  return <span className="text-sm px-4 py-2 rounded-full bg-red-50 text-red-700 border border-red-200">Refund declined</span>;
+                if (pay.method === "razorpay" || pay.method === "mock")
+                  return (
+                    <button
+                      onClick={() => { setRefundFor(b._id); setRefundReason(""); }}
+                      className="text-sm px-4 py-2 rounded-full bg-white border border-zinc-300 text-zinc-700 hover:border-red-300 hover:text-red-600 transition-colors"
+                    >
+                      ↩ Request refund
+                    </button>
+                  );
+                return null;
+              })()}
               {b.status === "completed" && (
                 <button
                   onClick={() => openReview(b)}

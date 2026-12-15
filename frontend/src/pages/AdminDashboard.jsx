@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { usePageTitle } from "../components/UX.jsx";
+import { usePageTitle, useToast } from "../components/UX.jsx";
 import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 
-const TABS = ["Overview", "Bookings", "Users", "Providers", "Categories", "Verifications"];
+const TABS = ["Overview", "Bookings", "Users", "Providers", "Categories", "Verifications", "Refunds"];
 
 const STAT_CARDS = [
   { key: "totalCustomers", label: "Customers", icon: "🏠" },
@@ -26,7 +26,9 @@ const STATUS_LABELS = {
 
 export default function AdminDashboard() {
   usePageTitle("Admin Panel");
+  const toast = useToast();
   const [tab, setTab] = useState("Overview");
+  const [refunds, setRefunds] = useState([]);
   const [stats, setStats] = useState(null);
   const [bookingsByStatus, setBookingsByStatus] = useState({});
   const [topCategories, setTopCategories] = useState([]);
@@ -67,7 +69,25 @@ export default function AdminDashboard() {
     loadDashboard();
   }, []);
 
+  const loadRefunds = () =>
+    api.get("/payments/refunds").then((res) => setRefunds(res.data.payments));
+
+  const decideRefund = async (paymentId, approve) => {
+    const note = approve
+      ? window.prompt("Optional note to the customer:", "") || ""
+      : window.prompt("Reason for rejecting (shared with the customer):", "") || "";
+    if (approve === false && !note) return; // rejection needs a reason
+    try {
+      const { data } = await api.post(`/payments/refunds/${paymentId}/decision`, { approve, adminNote: note });
+      toast(data.message, "ok");
+      loadRefunds().catch(() => {});
+    } catch (err) {
+      toast(getErrorMessage(err), "err");
+    }
+  };
+
   useEffect(() => {
+    if (tab === "Refunds") loadRefunds().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Users") loadUsers().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Providers") loadProviders().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Verifications")
@@ -493,6 +513,59 @@ export default function AdminDashboard() {
                     ✕ Reject
                   </button>
                 </div>
+              </div>
+            ))
+          )}
+        </Reveal>
+      )}
+
+      {tab === "Refunds" && (
+        <Reveal className="mt-6 space-y-3">
+          {refunds.length === 0 ? (
+            <p className="text-sm text-zinc-500 bg-white rounded-xl border border-zinc-200 p-6 text-center">
+              No refund requests. 🎉
+            </p>
+          ) : (
+            refunds.map((p) => (
+              <div key={p._id} className="bg-white rounded-xl border border-zinc-200 p-4 flex items-center gap-4 flex-wrap">
+                <div className="min-w-[200px]">
+                  <p className="font-semibold text-zinc-900 text-sm">
+                    ₹{p.amount.toLocaleString("en-IN")} · {p.providerId?.businessName || "—"}
+                  </p>
+                  <p className="text-xs text-zinc-500">
+                    {p.customerId?.name} · {p.customerId?.email}
+                  </p>
+                  <p className="text-xs text-zinc-400">
+                    {p.method === "razorpay" ? "Razorpay" : p.method} · {p.refund?.requestedAt ? new Date(p.refund.requestedAt).toLocaleDateString("en-IN") : ""}
+                  </p>
+                </div>
+                <p className="text-sm text-zinc-600 flex-1 min-w-[220px]">
+                  {p.refund?.reason}
+                </p>
+                {p.refund?.status === "requested" ? (
+                  <div className="ml-auto flex gap-2">
+                    <button
+                      onClick={() => decideRefund(p._id, true)}
+                      className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium"
+                    >
+                      ✓ Approve & refund
+                    </button>
+                    <button
+                      onClick={() => decideRefund(p._id, false)}
+                      className="px-3 py-1.5 rounded-full border border-red-300 text-red-600 text-xs font-medium hover:bg-red-50"
+                    >
+                      ✕ Reject
+                    </button>
+                  </div>
+                ) : (
+                  <span className={`ml-auto text-xs px-3 py-1.5 rounded-full ${
+                    p.refund?.status === "processed"
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-red-50 text-red-600"
+                  }`}>
+                    {p.refund?.status === "processed" ? `✓ Refunded ${p.refund?.razorpayRefundId ? "· " + p.refund.razorpayRefundId.slice(0, 14) + "…" : ""}` : "✕ Rejected"}
+                  </span>
+                )}
               </div>
             ))
           )}
