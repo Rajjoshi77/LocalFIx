@@ -238,6 +238,18 @@ export const updateBookingStatus = asyncHandler(async (req, res) => {
   }
 
   const { status } = req.body;
+
+  // Same-status no-op — makes stale UIs (double-tap, another device, slow poll)
+  // idempotent instead of erroring with "Cannot move from 'accepted' to 'accepted'"
+  if (booking.status === status) {
+    return res.json({
+      success: true,
+      alreadyInStatus: true,
+      booking,
+      message: `Booking was already ${status}`,
+    });
+  }
+
   const allowedTransitions = {
     pending: ["accepted", "rejected"],
   };

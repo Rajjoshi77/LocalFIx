@@ -402,8 +402,15 @@ export default function ProviderBookings() {
     setError("");
     setBusyId(id);
     try {
-      await api.patch(`/bookings/${id}/status`, { status });
-      toast(status === "accepted" ? "Booking accepted — customer notified" : "Booking rejected", "ok");
+      const { data } = await api.patch(`/bookings/${id}/status`, { status });
+      toast(
+        data.alreadyInStatus
+          ? data.message // e.g. "Booking was already accepted" — stale-list double-click
+          : status === "accepted"
+            ? "Booking accepted — customer notified"
+            : "Booking rejected",
+        data.alreadyInStatus ? "ok" : "ok"
+      );
       load();
     } catch (err) {
       setError(getErrorMessage(err));
