@@ -11,6 +11,7 @@ devtools mobile view for one scene. Music: soft lo-fi, 20% volume. Total runtime
 **Narration:**
 > "Finding a plumber in India is still a phone-call lottery. GlobalFix fixes that."
 
+
 **Action:** Slow scroll from hero to the search card. Pause 1s.
 
 ---
