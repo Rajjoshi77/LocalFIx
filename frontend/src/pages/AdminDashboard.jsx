@@ -3,7 +3,7 @@ import { usePageTitle, useToast } from "../components/UX.jsx";
 import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 
-const TABS = ["Overview", "Bookings", "Users", "Providers", "Categories", "Verifications", "Refunds", "UPI"];
+const TABS = ["Overview", "Bookings", "Users", "Providers", "Categories", "Verifications", "Refunds", "UPI", "Payouts"];
 
 const STAT_CARDS = [
   { key: "totalCustomers", label: "Customers", icon: "🏠" },
@@ -30,6 +30,7 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState("Overview");
   const [refunds, setRefunds] = useState([]);
   const [upiQueue, setUpiQueue] = useState([]);
+  const [payouts, setPayouts] = useState(null);
   const [stats, setStats] = useState(null);
   const [bookingsByStatus, setBookingsByStatus] = useState({});
   const [topCategories, setTopCategories] = useState([]);
@@ -70,6 +71,21 @@ export default function AdminDashboard() {
     loadDashboard();
   }, []);
 
+  const loadPayouts = () =>
+    api.get("/payments/payouts").then((res) => setPayouts(res.data));
+
+  const settlePayout = async (providerId, name, owed) => {
+    if (!window.confirm(`Transfer ₹${owed.toLocaleString("en-IN")} to ${name} via UPI now?`)) return;
+    const ref = window.prompt("UPI transfer reference (optional):", "") || "";
+    try {
+      const { data } = await api.post(`/payments/payouts/${providerId}/settle`, { note: ref });
+      toast(data.message, "ok");
+      loadPayouts().catch(() => {});
+    } catch (err) {
+      toast(getErrorMessage(err), "err");
+    }
+  };
+
   const loadUpiQueue = () =>
     api.get("/payments/upi-queue").then((res) => setUpiQueue(res.data.payments));
 
@@ -105,6 +121,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (tab === "Refunds") loadRefunds().catch((err) => setError(getErrorMessage(err)));
     if (tab === "UPI") loadUpiQueue().catch((err) => setError(getErrorMessage(err)));
+    if (tab === "Payouts") loadPayouts().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Users") loadUsers().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Providers") loadProviders().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Verifications")
@@ -532,6 +549,52 @@ export default function AdminDashboard() {
                 </div>
               </div>
             ))
+          )}
+        </Reveal>
+      )}
+
+      {tab === "Payouts" && (
+        <Reveal className="mt-6">
+          <div className="grid grid-cols-2 gap-3 mb-4">
+            <div className="bg-white rounded-xl border border-zinc-200 p-4">
+              <p className="text-[11px] font-mono uppercase tracking-widest text-zinc-400">You owe providers</p>
+              <p className="text-2xl font-display font-medium text-amber-600 mt-1">
+                ₹{(payouts?.totalOwed ?? 0).toLocaleString("en-IN")}
+              </p>
+            </div>
+            <div className="bg-white rounded-xl border border-zinc-200 p-4">
+              <p className="text-[11px] font-mono uppercase tracking-widest text-zinc-400">Transferred so far</p>
+              <p className="text-2xl font-display font-medium text-emerald-600 mt-1">
+                ₹{(payouts?.totalSettled ?? 0).toLocaleString("en-IN")}
+              </p>
+            </div>
+          </div>
+          {payouts?.payouts?.length === 0 ? (
+            <p className="text-sm text-zinc-500 bg-white rounded-xl border border-zinc-200 p-6 text-center">
+              🎉 All provider payouts settled.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {payouts?.payouts?.map((pr) => (
+                <div key={pr.providerId} className="bg-white rounded-xl border border-zinc-200 p-4 flex items-center gap-4 flex-wrap">
+                  <div className="min-w-[220px]">
+                    <p className="font-semibold text-zinc-900 text-sm">{pr.businessName}</p>
+                    <p className="text-xs text-zinc-500">{pr.contact}</p>
+                    <p className="text-xs text-zinc-400">{pr.payments} confirmed payment{pr.payments > 1 ? "s" : ""}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[11px] text-zinc-400">Owed</p>
+                    <p className="text-xl font-bold text-amber-600">₹{pr.owed.toLocaleString("en-IN")}</p>
+                  </div>
+                  <button
+                    onClick={() => settlePayout(pr.providerId, pr.businessName, pr.owed)}
+                    className="ml-auto px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium"
+                  >
+                    ✓ Transferred via UPI
+                  </button>
+                </div>
+              ))}
+            </div>
           )}
         </Reveal>
       )}

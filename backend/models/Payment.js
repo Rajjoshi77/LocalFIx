@@ -72,6 +72,11 @@ const paymentSchema = new mongoose.Schema(
     // Cash two-way confirmation (customer marks → provider confirms/disputes)
     walletDebitedForCash: { type: Boolean, default: false },
 
+    // Manual provider payout tracking (standard mode: platform collects, pays providers)
+    payoutSettled: { type: Boolean, default: false, index: true },
+    payoutAt: { type: Date },
+    payoutNote: { type: String, maxlength: 300 }, // e.g. UPI reference of the transfer
+
     // Direct UPI (platform owner's QR/UPI ID) — customer pays, admin confirms
     upi: {
       utr: { type: String, default: "" }, // 12-digit UPI reference number

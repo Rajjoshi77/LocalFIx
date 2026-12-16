@@ -27,6 +27,8 @@ import {
   submitUpiUtr,
   upiQueue,
   decideUpi,
+  getPayouts,
+  settlePayout,
 } from "../controllers/paymentController.js";
 import { razorpayWebhook } from "../controllers/webhookController.js";
 
@@ -48,6 +50,8 @@ router.post("/upi-direct/:bookingId/utr", payLimiter, authorize("customer"), sub
 
 // Admin
 router.get("/upi-queue", authorize("admin"), upiQueue);
+router.get("/payouts", authorize("admin"), getPayouts);
+router.post("/payouts/:providerId/settle", payLimiter, authorize("admin"), settlePayout);
 router.post("/upi/:paymentId/decision", payLimiter, authorize("admin"), decideUpi);
 router.get("/refunds", authorize("admin"), listRefunds);
 router.post("/refunds/:paymentId/decision", payLimiter, authorize("admin"), decideRefund);

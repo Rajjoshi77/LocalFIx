@@ -874,3 +874,83 @@ export const decideUpi = asyncHandler(async (req, res) => {
 
   res.json({ success: true, message: "UPI payment confirmed ✓", payment });
 });
+
+// ── Provider payouts (admin) ───────────────────────────────────────────────
+// In standard mode the platform collects all money and owes each provider
+// their net share on every PAID online payment until manually transferred.
+
+// GET /api/payments/payouts — admin: owed per provider
+export const getPayouts = asyncHandler(async (req, res) => {
+  const agg = await Payment.aggregate([
+    { $match: { status: "paid", method: { $ne: "cash" }, payoutSettled: false } },
+    {
+      $group: {
+        _id: "$providerId",
+        owed: { $sum: "$providerAmount" },
+        gross: { $sum: "$amount" },
+        count: { $sum: 1 },
+      },
+    },
+    { $sort: { owed: -1 } },
+  ]);
+  // Aggregation output loses schema refs — resolve providers manually
+  const provDocs = await Provider.find({ _id: { $in: agg.map((a) => a._id) } })
+    .select("businessName serviceArea userId")
+    .populate("userId", "name email");
+  const provMap = new Map(provDocs.map((d) => [String(d._id), d]));
+
+  const settledAgg = await Payment.aggregate([
+    { $match: { status: "paid", method: { $ne: "cash" }, payoutSettled: true } },
+    { $group: { _id: null, total: { $sum: "$providerAmount" } } },
+  ]);
+
+  res.json({
+    success: true,
+    payouts: agg.map((a) => {
+      const d = provMap.get(String(a._id));
+      return {
+        providerId: a._id,
+        businessName: d?.businessName || "Unknown provider",
+        contact: d?.userId ? `${d.userId.name} · ${d.userId.email}` : "",
+        owed: a.owed,
+        gross: a.gross,
+        payments: a.count,
+      };
+    }),
+    totalOwed: agg.reduce((s, a) => s + a.owed, 0),
+    totalSettled: settledAgg[0]?.total || 0,
+  });
+});
+
+// POST /api/payments/payouts/:providerId/settle — admin marks a provider paid
+export const settlePayout = asyncHandler(async (req, res) => {
+  const provider = await Provider.findById(req.params.providerId).select("userId businessName");
+  if (!provider) throw new ApiError(404, "Provider not found");
+
+  const note = String(req.body?.note || "").trim().slice(0, 300);
+  const res2 = await Payment.updateMany(
+    { providerId: provider._id, status: "paid", method: { $ne: "cash" }, payoutSettled: false },
+    { payoutSettled: true, payoutAt: new Date(), payoutNote: note || "Manual transfer" }
+  );
+  if (res2.modifiedCount === 0) {
+    throw new ApiError(409, "Nothing pending to settle for this provider");
+  }
+
+  const totals = await Payment.aggregate([
+    { $match: { providerId: provider._id, status: "paid", method: { $ne: "cash" }, payoutSettled: true } },
+    { $group: { _id: null, total: { $sum: "$providerAmount" } } },
+  ]);
+
+  await Notification.create({
+    userId: provider.userId,
+    type: "booking_status",
+    title: "Payout transferred",
+    message: `Your payouts have been transferred${note ? ` (ref: ${note})` : ""}. Lifetime received: ₹${totals[0]?.total || 0}.`,
+  });
+
+  res.json({
+    success: true,
+    message: `Marked ₹payout settled for ${provider.businessName} (${res2.modifiedCount} payment${res2.modifiedCount > 1 ? "s" : ""})`,
+    settled: res2.modifiedCount,
+  });
+});
