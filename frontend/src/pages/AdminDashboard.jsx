@@ -3,7 +3,7 @@ import { usePageTitle, useToast } from "../components/UX.jsx";
 import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 
-const TABS = ["Overview", "Bookings", "Users", "Providers", "Categories", "Verifications", "Refunds", "UPI", "Payouts"];
+const TABS = ["Overview", "Bookings", "Users", "Providers", "Categories", "Verifications", "Refunds", "UPI", "Payouts", "Offers"];
 
 const STAT_CARDS = [
   { key: "totalCustomers", label: "Customers", icon: "🏠" },
@@ -31,6 +31,9 @@ export default function AdminDashboard() {
   const [refunds, setRefunds] = useState([]);
   const [upiQueue, setUpiQueue] = useState([]);
   const [payouts, setPayouts] = useState(null);
+  const [coupons, setCoupons] = useState([]);
+  const [banner, setBanner] = useState(null);
+  const [newCoupon, setNewCoupon] = useState({ code: "", type: "flat", value: "", minOrder: "", expiresAt: "", usageLimit: "", label: "" });
   const [stats, setStats] = useState(null);
   const [bookingsByStatus, setBookingsByStatus] = useState({});
   const [topCategories, setTopCategories] = useState([]);
@@ -86,6 +89,33 @@ export default function AdminDashboard() {
     }
   };
 
+  const loadOffers = () =>
+    Promise.all([api.get("/coupons/admin/all"), api.get("/coupons/banner")]).then(([c, b]) => {
+      setCoupons(c.data.coupons);
+      setBanner(b.data.banner);
+    });
+
+  const createCoupon = async () => {
+    try {
+      const { data } = await api.post("/coupons/admin", newCoupon);
+      toast(data.message, "ok");
+      setNewCoupon({ code: "", type: "flat", value: "", minOrder: "", expiresAt: "", usageLimit: "", label: "" });
+      loadOffers().catch(() => {});
+    } catch (err) {
+      toast(getErrorMessage(err), "err");
+    }
+  };
+
+  const saveBanner = async (patch) => {
+    try {
+      const { data } = await api.patch("/coupons/admin/banner", patch);
+      setBanner(data.banner);
+      toast(data.message, "ok");
+    } catch (err) {
+      toast(getErrorMessage(err), "err");
+    }
+  };
+
   const loadUpiQueue = () =>
     api.get("/payments/upi-queue").then((res) => setUpiQueue(res.data.payments));
 
@@ -122,6 +152,7 @@ export default function AdminDashboard() {
     if (tab === "Refunds") loadRefunds().catch((err) => setError(getErrorMessage(err)));
     if (tab === "UPI") loadUpiQueue().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Payouts") loadPayouts().catch((err) => setError(getErrorMessage(err)));
+    if (tab === "Offers") loadOffers().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Users") loadUsers().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Providers") loadProviders().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Verifications")
@@ -596,6 +627,80 @@ export default function AdminDashboard() {
               ))}
             </div>
           )}
+        </Reveal>
+      )}
+
+      {tab === "Offers" && (
+        <Reveal className="mt-6 space-y-6">
+          <div className="bg-white rounded-xl border border-zinc-200 p-5">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <h3 className="font-display font-medium text-lg text-zinc-900">Homepage offer banner</h3>
+              <button
+                onClick={() => saveBanner({ active: !banner?.active })}
+                disabled={!banner}
+                className={`px-4 py-2 rounded-full text-xs font-medium ${banner?.active ? "bg-emerald-600 text-white" : "bg-zinc-200 text-zinc-700"}`}
+              >
+                {banner?.active ? "● Live — click to hide" : "○ Hidden — click to show"}
+              </button>
+            </div>
+            {banner && (
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input value={banner.title || ""} onChange={(e) => setBanner({ ...banner, title: e.target.value })} placeholder="Banner title (e.g. Flat ₹100 off your first booking)" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm sm:col-span-2" />
+                <input value={banner.subtitle || ""} onChange={(e) => setBanner({ ...banner, subtitle: e.target.value })} placeholder="Subtitle" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm sm:col-span-2" />
+                <input value={banner.code || ""} onChange={(e) => setBanner({ ...banner, code: e.target.value.toUpperCase() })} placeholder="COUPON CODE" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm font-mono uppercase" />
+                <button onClick={() => saveBanner({ title: banner.title, subtitle: banner.subtitle, code: banner.code })} className="px-4 py-2 rounded-full bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-700">
+                  Save banner
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white rounded-xl border border-zinc-200 p-5">
+            <h3 className="font-display font-medium text-lg text-zinc-900">New coupon</h3>
+            <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <input value={newCoupon.code} onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })} placeholder="CODE" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm font-mono uppercase" />
+              <select value={newCoupon.type} onChange={(e) => setNewCoupon({ ...newCoupon, type: e.target.value })} className="rounded-xl border border-zinc-300 px-3 py-2 text-sm">
+                <option value="flat">₹ flat</option>
+                <option value="percent">% off</option>
+              </select>
+              <input value={newCoupon.value} onChange={(e) => setNewCoupon({ ...newCoupon, value: e.target.value })} placeholder="Value" inputMode="numeric" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+              <input value={newCoupon.minOrder} onChange={(e) => setNewCoupon({ ...newCoupon, minOrder: e.target.value })} placeholder="Min order ₹" inputMode="numeric" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+              <input value={newCoupon.maxDiscount} onChange={(e) => setNewCoupon({ ...newCoupon, maxDiscount: e.target.value })} placeholder="Max disc. ₹ (%)" inputMode="numeric" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+              <input value={newCoupon.expiresAt} onChange={(e) => setNewCoupon({ ...newCoupon, expiresAt: e.target.value })} placeholder="Expires (YYYY-MM-DD)" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+              <input value={newCoupon.usageLimit} onChange={(e) => setNewCoupon({ ...newCoupon, usageLimit: e.target.value })} placeholder="Usage limit" inputMode="numeric" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+              <button onClick={createCoupon} disabled={!newCoupon.code || !newCoupon.value} className="px-4 py-2 rounded-full bg-brand-600 text-white text-sm font-medium hover:bg-brand-500 disabled:opacity-50">
+                Create coupon
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {coupons.length === 0 ? (
+              <p className="text-sm text-zinc-500 bg-white rounded-xl border border-zinc-200 p-6 text-center">
+                No coupons yet. Create one above — usable in the payment screen instantly.
+              </p>
+            ) : (
+              coupons.map((c) => (
+                <div key={c._id} className="bg-white rounded-xl border border-zinc-200 p-4 flex items-center gap-4 flex-wrap">
+                  <span className="font-mono font-bold text-brand-700 tracking-widest">{c.code}</span>
+                  <span className="text-sm text-zinc-700">
+                    {c.type === "flat" ? `₹${c.value} off` : `${c.value}% off`}
+                    {c.minOrder ? ` · min ₹${c.minOrder}` : ""}
+                    {c.maxDiscount && c.type === "percent" ? ` · cap ₹${c.maxDiscount}` : ""}
+                  </span>
+                  <span className="text-xs text-zinc-400">
+                    {c.usedCount}/{c.usageLimit || "∞"} used{c.expiresAt ? ` · till ${new Date(c.expiresAt).toLocaleDateString("en-IN")}` : ""}
+                  </span>
+                  <button
+                    onClick={() => api.patch(`/coupons/admin/${c._id}/toggle`).then(loadOffers)}
+                    className={`ml-auto text-xs px-3 py-1.5 rounded-full ${c.active ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-500"}`}
+                  >
+                    {c.active ? "● active" : "○ off"}
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
         </Reveal>
       )}
 

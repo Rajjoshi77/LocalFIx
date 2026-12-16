@@ -16,7 +16,24 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
   const [useWallet, setUseWallet] = useState(true);
   const [upiInfo, setUpiInfo] = useState(null); // {upiId, payeeName, amount, bookingRef, providerName}
   const [utr, setUtr] = useState("");
+  const [coupon, setCoupon] = useState("");
+  const [applied, setApplied] = useState(null); // {code, discount}
   const amount = booking.finalBill?.amount ?? booking.estimatedPrice;
+
+  const applyCoupon = async () => {
+    if (!coupon.trim()) return;
+    try {
+      const { data } = await api.post("/coupons/validate", {
+        code: coupon.trim(),
+        amount,
+      });
+      setApplied({ code: data.code, discount: data.discount });
+      toast(data.message, "ok");
+    } catch (err) {
+      setApplied(null);
+      toast(getErrorMessage(err), "err");
+    }
+  };
 
   useEffect(() => {
     api
@@ -29,7 +46,7 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
     setBusy("upi");
     setMsg({ type: "", text: "" });
     try {
-      const { data } = await api.post(`/payments/upi-direct/${booking._id}`, {});
+      const { data } = await api.post(`/payments/upi-direct/${booking._id}`, { couponCode: applied?.code });
       setUpiInfo(data);
       setUtr("");
     } catch (err) {
@@ -64,14 +81,16 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const walletUse = wallet && useWallet ? Math.min(wallet.balance, amount) : 0;
-  const payable = Math.round((amount - walletUse) * 100) / 100;
+  const discount = applied?.discount || 0;
+  const walletUse = wallet && useWallet ? Math.min(wallet.balance, amount - discount) : 0;
+  const payable = Math.round((amount - discount - walletUse) * 100) / 100;
 
   const payCash = async () => {
     setBusy("cash");
     try {
       const { data } = await api.post(`/payments/cash/${booking._id}`, {
         useWallet: walletUse,
+        couponCode: applied?.code,
       });
       toast("Cash payment recorded", "ok");
       setMsg({ type: "ok", text: data.message });

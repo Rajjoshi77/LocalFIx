@@ -34,6 +34,7 @@ const HOW_IT_WORKS = [
 export default function Home() {
   const [categories, setCategories] = useState([]);
   const [service, setService] = useState("");
+  const [offer, setOffer] = useState(null);
   const [city, setCity] = useState(null); // { name, lat, lng }
   const [citySearchText, setCitySearchText] = useState("");
   const navigate = useNavigate();
@@ -155,8 +156,34 @@ export default function Home() {
     goSearch(picked);
   };
 
+  useEffect(() => {
+    api.get("/coupons/banner").then(({ data }) => {
+      if (data.banner?.active) setOffer(data.banner);
+    }).catch(() => {});
+  }, []);
+
   return (
     <>
+      {offer && (
+        <a
+          href={offer.link || "/search"}
+          className="block bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 text-white relative overflow-hidden"
+        >
+          <div className="max-w-6xl mx-auto px-4 py-2.5 flex items-center gap-3 text-sm">
+            <span className="text-base">🎁</span>
+            <p className="flex-1 leading-tight">
+              <b>{offer.title}</b>
+              {offer.subtitle && <span className="text-emerald-50/90"> — {offer.subtitle}</span>}
+            </p>
+            {offer.code && (
+              <span className="hidden sm:inline-block px-3 py-1 rounded-full bg-white/20 border border-white/30 font-mono text-xs font-bold tracking-widest">
+                {offer.code}
+              </span>
+            )}
+            <span className="text-lg leading-none">→</span>
+          </div>
+        </a>
+      )}
       {/* Hero */}
       <section className="relative text-white overflow-hidden">
         <img

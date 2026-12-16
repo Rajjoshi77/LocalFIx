@@ -8,6 +8,7 @@ import Provider from "../models/Provider.js";
 import { asyncHandler, ApiError } from "../utils/helpers.js";
 import { sendEmail, templates } from "../utils/mailer.js";
 import { debitWalletGuarded, creditWallet } from "../utils/wallet.js";
+import Coupon from "../models/Coupon.js";
 
 // Razorpay Route: when the provider has a linked account and Route is enabled,
 // their share is transferred straight to their bank at capture time and the
@@ -51,6 +52,23 @@ const resolveWalletUse = async (req, total) => {
   const user = await mongoose.model("User").findById(req.user._id).select("walletCredits");
   const usable = Math.min(requested, user?.walletCredits || 0, total);
   return Math.max(0, usable);
+};
+
+// Resolve a coupon from the request body against an order amount.
+// Returns { couponCode, discount } — safe to spread into a payment record.
+const resolveCoupon = async (req, amount) => {
+  const code = String(req.body?.couponCode || "").trim().toUpperCase();
+  if (!code) return { couponCode: undefined, discount: 0 };
+  const coupon = await Coupon.findOne({ code });
+  const discount = coupon ? coupon.discountFor(amount) : 0;
+  if (discount <= 0) return { couponCode: undefined, discount: 0 };
+  return { couponCode: coupon.code, discount };
+};
+
+const consumeCoupon = async (payment) => {
+  if (payment.couponCode) {
+    await Coupon.updateOne({ code: payment.couponCode }, { $inc: { usedCount: 1 } });
+  }
 };
 
 const loadBookingForCustomer = async (req) => {
@@ -349,7 +367,8 @@ export const payCash = asyncHandler(async (req, res) => {
 
   const amount = booking.finalBill?.amount || booking.estimatedPrice;
   const share = split(amount);
-  const walletUse = await resolveWalletUse(req, amount);
+  const couponData = await resolveCoupon(req, amount);
+  const walletUse = await resolveWalletUse(req, amount - couponData.discount);
   const payment = await Payment.findOneAndUpdate(
     { bookingId: booking._id },
     {
@@ -358,6 +377,7 @@ export const payCash = asyncHandler(async (req, res) => {
       providerId: booking.providerId._id,
       amount,
       walletUsed: walletUse,
+      ...couponData,
       ...share,
       method: "cash",
       status: "created", // pending provider confirmation — customer can't self-confirm
@@ -456,6 +476,7 @@ export const confirmCash = asyncHandler(async (req, res) => {
     await payment.save();
     booking.paymentStatus = "cash";
     await booking.save();
+    await consumeCoupon(payment);
     await Notification.create({
       userId: booking.customerId,
       bookingId: booking._id,
@@ -744,6 +765,7 @@ export const upiDirectPay = asyncHandler(async (req, res) => {
 
   const amount = booking.finalBill?.amount || booking.estimatedPrice;
   const share = split(amount);
+  const couponData = await resolveCoupon(req, amount);
   const payment = await Payment.findOneAndUpdate(
     { bookingId: booking._id },
     {
@@ -752,6 +774,7 @@ export const upiDirectPay = asyncHandler(async (req, res) => {
       providerId: booking.providerId._id,
       amount,
       walletUsed: 0,
+      ...couponData,
       ...share,
       method: "upi_direct",
       status: "created",
@@ -763,7 +786,7 @@ export const upiDirectPay = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     paymentId: payment._id,
-    amount,
+    amount: Math.round((amount - (payment.discount || 0)) * 100) / 100,
     upi: upiConfig(),
     bookingRef: `GF${booking._id.toString().slice(-8).toUpperCase()}`,
     providerName: booking.providerId.businessName,
@@ -840,6 +863,7 @@ export const decideUpi = asyncHandler(async (req, res) => {
   payment.status = "paid";
   payment.paidAt = new Date();
   await payment.save();
+  await consumeCoupon(payment);
 
   const booking = await Booking.findById(payment.bookingId);
   if (booking) {

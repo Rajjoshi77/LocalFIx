@@ -72,6 +72,10 @@ const paymentSchema = new mongoose.Schema(
     // Cash two-way confirmation (customer marks → provider confirms/disputes)
     walletDebitedForCash: { type: Boolean, default: false },
 
+    // Coupon applied at payment time
+    couponCode: { type: String, uppercase: true },
+    discount: { type: Number, default: 0, min: 0 },
+
     // Manual provider payout tracking (standard mode: platform collects, pays providers)
     payoutSettled: { type: Boolean, default: false, index: true },
     payoutAt: { type: Date },
