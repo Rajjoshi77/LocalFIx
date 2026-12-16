@@ -22,3 +22,5 @@ TEST_ACCOUNTS.md
 # Generated at build time by scripts/gen-og.mjs
 frontend/public/og/
 backend/config/note.txt
+# Generated at build time by scripts/gen-og.mjs
+frontend/public/og/

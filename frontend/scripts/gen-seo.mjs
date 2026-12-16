@@ -93,7 +93,9 @@ const pageHtml = (category, city) => {
   <meta property="og:type" content="website" />
   <meta property="og:title" content="${title}" />
   <meta property="og:description" content="${desc}" />
-  <meta property="og:image" content="${SITE}/og-image.png" />
+  <meta property="og:image" content="${SITE}/og/${slugPath}.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta property="og:url" content="${SITE}/${slugPath}" />
   ${city ? `<meta name="geo.position" content="${city.lat};${city.lng}" />
   <meta name="ICBM" content="${city.lat}, ${city.lng}" />
@@ -111,7 +113,7 @@ ${faqs.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join("
   return built
     .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
     .replace(/<meta\s+name="description"\s+content="[^"]*"/, `<meta name="description" content="${desc}"`)
-    .replace(/<meta\s+property="og:image"\s+content="[^"]*"/, `<meta property="og:image" content="${SITE}/og-image.png"`)
+    .replace(/<meta\s+property="og:image"\s+content="[^"]*"/, `<meta property="og:image" content="${SITE}/og/${slugPath}.png"`)
     .replace("</title>", `</title>${headExtras}`)
     .replace('<div id="root"></div>', `<div id="root"></div>\n  <noscript><div style="font-family:sans-serif;max-width:680px;margin:48px auto;padding:0 20px;line-height:1.6">${noscriptBody}</div></noscript>`);
 };

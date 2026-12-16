@@ -17,7 +17,7 @@ import {
 } from "../data/seoData.js";
 
 /* ── Keep <head> in sync when this page mounts ── */
-function useSEO({ title, description, canonicalPath, jsonLd, geo, noindex = false }) {
+function useSEO({ title, description, canonicalPath, jsonLd, geo, ogImage, noindex = false }) {
   useEffect(() => {
     document.title = title;
     const upsertMeta = (attr, key, content) => {
@@ -33,6 +33,7 @@ function useSEO({ title, description, canonicalPath, jsonLd, geo, noindex = fals
     upsertMeta("name", "robots", noindex ? "noindex, nofollow" : "index, follow");
     upsertMeta("property", "og:title", title);
     upsertMeta("property", "og:description", description);
+    upsertMeta("property", "og:image", ogImage || "https://localfix-b6vh.vercel.app/og-image.png");
     if (geo) {
       upsertMeta("name", "geo.position", `${geo.lat};${geo.lng}`);
       upsertMeta("name", "ICBM", `${geo.lat}, ${geo.lng}`);
@@ -99,6 +100,7 @@ export default function SeoLanding() {
           title: seoTitleFor(category, city),
           description: seoDescFor(category, city),
           canonicalPath: `/${category.slug}${city ? `-in-${city.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : ""}`,
+          ogImage: `https://localfix-b6vh.vercel.app/og/${category.slug}${city ? `-in-${city.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : ""}.png`,
           geo: city ? { name: city.name, lat: city.lat, lng: city.lng } : null,
           jsonLd: {
             "@context": "https://schema.org",
