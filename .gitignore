@@ -18,3 +18,7 @@ Thumbs.db
 
 # local test credentials (never commit)
 TEST_ACCOUNTS.md
+
+# Generated at build time by scripts/gen-og.mjs
+frontend/public/og/
+backend/config/note.txt
