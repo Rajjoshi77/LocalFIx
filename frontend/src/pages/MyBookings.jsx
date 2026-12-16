@@ -8,17 +8,6 @@ import TrackMap from "../components/TrackMap.jsx";
 import BookingChat from "../components/BookingChat.jsx";
 import { useToast } from "../components/UX.jsx";
 
-/* ── Razorpay payment modal ── */
-const loadRazorpayScript = () =>
-  new Promise((resolve) => {
-    if (window.Razorpay) return resolve(true);
-    const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
-    s.onload = () => resolve(true);
-    s.onerror = () => resolve(false);
-    document.body.appendChild(s);
-  });
-
 const PaymentModal = ({ booking, onClose, onPaid }) => {
   const toast = useToast();
   const [busy, setBusy] = useState("");
@@ -77,57 +66,6 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
 
   const walletUse = wallet && useWallet ? Math.min(wallet.balance, amount) : 0;
   const payable = Math.round((amount - walletUse) * 100) / 100;
-
-  const payOnline = async () => {
-    setBusy("online");
-    setMsg({ type: "", text: "" });
-    try {
-      const { data: order } = await api.post(`/payments/create-order/${booking._id}`, {
-        useWallet: walletUse,
-      });
-
-      if (order.mode === "sandbox") {
-        // No Razorpay keys configured — simulate the payment
-        const { data } = await api.post(`/payments/mock-pay/${booking._id}`, {
-          useWallet: walletUse,
-        });
-        toast("Payment successful — thanks!", "ok");
-        setMsg({ type: "ok", text: data.message });
-        setTimeout(onPaid, 900);
-        return;
-      }
-
-      const loaded = await loadRazorpayScript();
-      if (!loaded) throw new Error("Could not load Razorpay checkout");
-
-      const rzp = new window.Razorpay({
-        key: order.keyId,
-        amount: order.amount,
-        currency: order.currency,
-        name: "GlobalFix",
-        description: `Payment to ${order.booking.providerName}`,
-        order_id: order.orderId,
-        prefill: { name: order.customer.name, email: order.customer.email },
-        theme: { color: "#2563eb" },
-        handler: async (response) => {
-          try {
-            await api.post("/payments/verify", response);
-            toast("Payment successful — thanks!", "ok");
-            setMsg({ type: "ok", text: "Payment successful ✓" });
-            setTimeout(onPaid, 900);
-          } catch (err) {
-            setMsg({ type: "err", text: getErrorMessage(err) });
-          }
-        },
-        modal: { ondismiss: () => setMsg({ type: "err", text: "Payment cancelled" }) },
-      });
-      rzp.open();
-    } catch (err) {
-      setMsg({ type: "err", text: getErrorMessage(err) });
-    } finally {
-      setBusy("");
-    }
-  };
 
   const payCash = async () => {
     setBusy("cash");
@@ -239,18 +177,11 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
         ) : (
           <>
         <button
-          onClick={payOnline}
+          onClick={startUpi}
           disabled={!!busy}
           className="mt-4 w-full py-3 rounded-full bg-brand-600 hover:bg-brand-500 text-white font-medium disabled:opacity-60 active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
         >
-          {busy === "online" ? "Processing…" : walletUse > 0 ? `💳 Pay ₹${payable} online (UPI / Card)` : "💳 Pay online (UPI / Card)"}
-        </button>
-        <button
-          onClick={startUpi}
-          disabled={!!busy}
-          className="mt-2 w-full py-3 rounded-full bg-white border border-brand-300 text-brand-700 font-medium hover:bg-brand-50 disabled:opacity-60"
-        >
-          {busy === "upi" ? "Opening…" : "📲 Pay via UPI QR (GPay / PhonePe / Paytm)"}
+          {busy === "upi" ? "Opening…" : `📲 Pay ₹${payable} via UPI (GPay / PhonePe / Paytm)`}
         </button>
         <button
           onClick={payCash}
@@ -259,11 +190,12 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
         >
           {busy === "cash" ? "Recording…" : "💵 I paid cash to the professional"}
         </button>
-          </>
-        )}
+
         <p className="text-[11px] text-zinc-400 text-center mt-3">
           15% platform fee is included in the final bill
         </p>
+          </>
+        )}
       </div>
     </div>
   );
