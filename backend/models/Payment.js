@@ -30,7 +30,7 @@ const paymentSchema = new mongoose.Schema(
 
     method: {
       type: String,
-      enum: ["razorpay", "cash", "mock"],
+      enum: ["razorpay", "cash", "mock", "upi_direct"],
       required: true,
     },
     status: {
@@ -71,6 +71,13 @@ const paymentSchema = new mongoose.Schema(
 
     // Cash two-way confirmation (customer marks → provider confirms/disputes)
     walletDebitedForCash: { type: Boolean, default: false },
+
+    // Direct UPI (platform owner's QR/UPI ID) — customer pays, admin confirms
+    upi: {
+      utr: { type: String, default: "" }, // 12-digit UPI reference number
+      submittedAt: { type: Date },
+      adminNote: { type: String, maxlength: 500 },
+    },
   },
   { timestamps: true }
 );

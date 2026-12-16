@@ -510,6 +510,8 @@ export const getBookingPayment = asyncHandler(async (req, res) => {
     success: true,
     payment: payment || null,
     liveMode: isLiveMode(),
+    upiEnabled: upiDirectEnabled(),
+    upi: upiConfig(),
     booking: { _id: booking._id, status: booking.status, amount: booking.finalBill?.amount || booking.estimatedPrice },
   });
 });
@@ -723,3 +725,152 @@ const notifyRefundDecision = async (payment, approved) => {
     });
   }
 };
+
+// ── Direct UPI (owner's QR / UPI ID) ──────────────────────────────────────
+// Bridge mode before/alongside Razorpay: customer pays the platform's UPI ID
+// from any app, submits the UTR, admin confirms receipt. Zero gateway fees.
+const upiConfig = () => ({
+  upiId: process.env.PLATFORM_UPI_ID || "",
+  payeeName: process.env.PLATFORM_UPI_NAME || "GlobalFix",
+});
+export const upiDirectEnabled = () => Boolean(process.env.PLATFORM_UPI_ID);
+
+// POST /api/payments/upi-direct/:bookingId — get UPI payment details
+export const upiDirectPay = asyncHandler(async (req, res) => {
+  if (!upiDirectEnabled()) throw new ApiError(400, "Direct UPI is not configured");
+  const booking = await loadBookingForCustomer(req);
+  const existing = await Payment.findOne({ bookingId: booking._id });
+  if (existing?.status === "paid") throw new ApiError(409, "This booking is already paid");
+
+  const amount = booking.finalBill?.amount || booking.estimatedPrice;
+  const share = split(amount);
+  const payment = await Payment.findOneAndUpdate(
+    { bookingId: booking._id },
+    {
+      bookingId: booking._id,
+      customerId: booking.customerId._id,
+      providerId: booking.providerId._id,
+      amount,
+      walletUsed: 0,
+      ...share,
+      method: "upi_direct",
+      status: "created",
+      $set: { "upi.utr": "", "upi.submittedAt": null },
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+
+  res.json({
+    success: true,
+    paymentId: payment._id,
+    amount,
+    upi: upiConfig(),
+    bookingRef: `GF${booking._id.toString().slice(-8).toUpperCase()}`,
+    providerName: booking.providerId.businessName,
+  });
+});
+
+// POST /api/payments/upi-direct/:bookingId/utr — customer submits the reference
+export const submitUpiUtr = asyncHandler(async (req, res) => {
+  const booking = await loadBookingForCustomer(req);
+  const payment = await Payment.findOne({ bookingId: booking._id });
+  if (!payment || payment.method !== "upi_direct" || payment.status === "paid") {
+    throw new ApiError(400, "Start the UPI payment first");
+  }
+  const utr = String(req.body?.utr || "").trim().replace(/\s+/g, "");
+  if (!/^[A-Za-z0-9]{8,22}$/.test(utr)) {
+    throw new ApiError(400, "Enter the UPI reference number (UTR) from your payment app");
+  }
+  payment.upi.utr = utr.toUpperCase();
+  payment.upi.submittedAt = new Date();
+  await payment.save();
+
+  // Notify every admin there's a UTR to verify
+  const admins = await mongoose.model("User").find({ role: "admin" }).select("_id");
+  for (const a of admins) {
+    await Notification.create({
+      userId: a._id,
+      bookingId: booking._id,
+      type: "booking_status",
+      title: "UPI payment to verify",
+      message: `₹${payment.amount} UTR ${payment.upi.utr} from ${req.user.name} — verify it landed in your UPI account.`,
+      link: "/admin?tab=UPI",
+    });
+  }
+
+  res.json({ success: true, message: "Submitted — we'll confirm your payment shortly ✓" });
+});
+
+// GET /api/payments/upi-queue — admin
+export const upiQueue = asyncHandler(async (req, res) => {
+  const payments = await Payment.find({ method: "upi_direct" })
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .populate("customerId", "name email")
+    .populate("bookingId", "serviceDate address")
+    .populate({ path: "providerId", select: "businessName" });
+  res.json({ success: true, payments });
+});
+
+// POST /api/payments/upi/:paymentId/decision — admin { approve, adminNote }
+export const decideUpi = asyncHandler(async (req, res) => {
+  const payment = await Payment.findById(req.params.paymentId);
+  if (!payment) throw new ApiError(404, "Payment not found");
+  if (payment.method !== "upi_direct") throw new ApiError(400, "Not a direct UPI payment");
+  if (payment.status === "paid") return res.json({ success: true, alreadyRecorded: true });
+
+  const approve = Boolean(req.body?.approve);
+  const adminNote = String(req.body?.adminNote || "").trim().slice(0, 500);
+  payment.upi.adminNote = adminNote;
+
+  if (!approve) {
+    payment.status = "failed";
+    await payment.save();
+    await Notification.create({
+      userId: payment.customerId,
+      bookingId: payment.bookingId,
+      type: "booking_status",
+      title: "UPI payment could not be verified",
+      message: `We couldn't match UTR ${payment.upi.utr || ""} with any received payment. ${adminNote || "Please double-check the reference number and resubmit."}`.trim(),
+      link: "/my-bookings",
+    });
+    return res.json({ success: true, message: "UPI payment rejected", payment });
+  }
+
+  payment.status = "paid";
+  payment.paidAt = new Date();
+  await payment.save();
+
+  const booking = await Booking.findById(payment.bookingId);
+  if (booking) {
+    booking.paymentStatus = "online";
+    await booking.save();
+  }
+
+  const provider = await Provider.findById(payment.providerId).select("userId businessName");
+  if (provider) {
+    await Notification.create({
+      userId: provider.userId,
+      bookingId: booking._id,
+      type: "booking_status",
+      title: "Payment received",
+      message: `₹${payment.providerAmount} confirmed for your job (after ${payment.commissionPercent}% platform fee) — transferring with your next payout.`,
+      link: "/provider/bookings",
+    });
+  }
+
+  const customer = await mongoose.model("User").findById(payment.customerId).select("email name");
+  if (customer?.email) {
+    await sendEmail({
+      to: customer.email,
+      subject: `Payment confirmed — ₹${payment.amount} to ${provider?.businessName}`,
+      html: `<div style="font-family:Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px">
+        <h2 style="color:#18181b">Payment confirmed ✓</h2>
+        <p style="color:#52525b;font-size:14px">We received ₹${payment.amount} for your ${booking?.categoryId ? "service" : "booking"} (UTR ${payment.upi.utr}). Thank you!</p>
+      </div>`,
+      text: `Payment of ₹${payment.amount} confirmed (UTR ${payment.upi.utr}).`,
+    });
+  }
+
+  res.json({ success: true, message: "UPI payment confirmed ✓", payment });
+});

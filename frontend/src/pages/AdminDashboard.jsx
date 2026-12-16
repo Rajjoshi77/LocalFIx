@@ -3,7 +3,7 @@ import { usePageTitle, useToast } from "../components/UX.jsx";
 import api, { getErrorMessage } from "../services/api"
 import Reveal from "../components/Reveal.jsx";
 
-const TABS = ["Overview", "Bookings", "Users", "Providers", "Categories", "Verifications", "Refunds"];
+const TABS = ["Overview", "Bookings", "Users", "Providers", "Categories", "Verifications", "Refunds", "UPI"];
 
 const STAT_CARDS = [
   { key: "totalCustomers", label: "Customers", icon: "🏠" },
@@ -29,6 +29,7 @@ export default function AdminDashboard() {
   const toast = useToast();
   const [tab, setTab] = useState("Overview");
   const [refunds, setRefunds] = useState([]);
+  const [upiQueue, setUpiQueue] = useState([]);
   const [stats, setStats] = useState(null);
   const [bookingsByStatus, setBookingsByStatus] = useState({});
   const [topCategories, setTopCategories] = useState([]);
@@ -69,6 +70,21 @@ export default function AdminDashboard() {
     loadDashboard();
   }, []);
 
+  const loadUpiQueue = () =>
+    api.get("/payments/upi-queue").then((res) => setUpiQueue(res.data.payments));
+
+  const decideUpi = async (paymentId, approve) => {
+    const note = approve ? "" : window.prompt("Why can't this be verified? (shared with the customer):", "") || "";
+    if (!approve && !note) return;
+    try {
+      const { data } = await api.post(`/payments/upi/${paymentId}/decision`, { approve, adminNote: note });
+      toast(data.message, "ok");
+      loadUpiQueue().catch(() => {});
+    } catch (err) {
+      toast(getErrorMessage(err), "err");
+    }
+  };
+
   const loadRefunds = () =>
     api.get("/payments/refunds").then((res) => setRefunds(res.data.payments));
 
@@ -88,6 +104,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (tab === "Refunds") loadRefunds().catch((err) => setError(getErrorMessage(err)));
+    if (tab === "UPI") loadUpiQueue().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Users") loadUsers().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Providers") loadProviders().catch((err) => setError(getErrorMessage(err)));
     if (tab === "Verifications")
@@ -564,6 +581,61 @@ export default function AdminDashboard() {
                       : "bg-red-50 text-red-600"
                   }`}>
                     {p.refund?.status === "processed" ? `✓ Refunded ${p.refund?.razorpayRefundId ? "· " + p.refund.razorpayRefundId.slice(0, 14) + "…" : ""}` : "✕ Rejected"}
+                  </span>
+                )}
+              </div>
+            ))
+          )}
+        </Reveal>
+      )}
+
+      {tab === "UPI" && (
+        <Reveal className="mt-6 space-y-3">
+          {upiQueue.length === 0 ? (
+            <p className="text-sm text-zinc-500 bg-white rounded-xl border border-zinc-200 p-6 text-center">
+              No direct UPI payments yet.
+            </p>
+          ) : (
+            upiQueue.map((p) => (
+              <div key={p._id} className="bg-white rounded-xl border border-zinc-200 p-4 flex items-center gap-4 flex-wrap">
+                <div className="min-w-[200px]">
+                  <p className="font-semibold text-zinc-900 text-sm">
+                    ₹{p.amount.toLocaleString("en-IN")} · {p.providerId?.businessName || "—"}
+                  </p>
+                  <p className="text-xs text-zinc-500">{p.customerId?.name} · {p.customerId?.email}</p>
+                  <p className="text-xs text-zinc-400">
+                    {p.upi?.submittedAt ? new Date(p.upi.submittedAt).toLocaleString("en-IN") : "no UTR yet"}
+                  </p>
+                </div>
+                <span className="text-xs px-3 py-1.5 rounded-full bg-zinc-100 text-zinc-700 font-mono">
+                  UTR: {p.upi?.utr || "—"}
+                </span>
+                {p.status === "created" ? (
+                  <div className="ml-auto flex gap-2">
+                    {p.upi?.utr ? (
+                      <>
+                        <button
+                          onClick={() => decideUpi(p._id, true)}
+                          className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium"
+                        >
+                          ✓ Money received
+                        </button>
+                        <button
+                          onClick={() => decideUpi(p._id, false)}
+                          className="px-3 py-1.5 rounded-full border border-red-300 text-red-600 text-xs font-medium hover:bg-red-50"
+                        >
+                          ✕ Can't verify
+                        </button>
+                      </>
+                    ) : (
+                      <span className="text-xs px-3 py-1.5 rounded-full bg-amber-50 text-amber-700">⏳ waiting for UTR</span>
+                    )}
+                  </div>
+                ) : (
+                  <span className={`ml-auto text-xs px-3 py-1.5 rounded-full ${
+                    p.status === "paid" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"
+                  }`}>
+                    {p.status === "paid" ? "✓ Confirmed" : "✕ Rejected"}
                   </span>
                 )}
               </div>

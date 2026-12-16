@@ -25,6 +25,8 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
   const [msg, setMsg] = useState({ type: "", text: "" });
   const [wallet, setWallet] = useState(null);
   const [useWallet, setUseWallet] = useState(true);
+  const [upiInfo, setUpiInfo] = useState(null); // {upiId, payeeName, amount, bookingRef, providerName}
+  const [utr, setUtr] = useState("");
   const amount = booking.finalBill?.amount ?? booking.estimatedPrice;
 
   useEffect(() => {
@@ -33,6 +35,39 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
       .then(({ data }) => setWallet(data))
       .catch(() => {});
   }, []);
+
+  const startUpi = async () => {
+    setBusy("upi");
+    setMsg({ type: "", text: "" });
+    try {
+      const { data } = await api.post(`/payments/upi-direct/${booking._id}`, {});
+      setUpiInfo(data);
+      setUtr("");
+    } catch (err) {
+      setMsg({ type: "err", text: getErrorMessage(err) });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const upiLink = upiInfo
+    ? `upi://pay?pa=${encodeURIComponent(upiInfo.upi.upiId)}&pn=${encodeURIComponent(upiInfo.upi.payeeName)}&am=${upiInfo.amount}&cu=INR&tn=${encodeURIComponent("GlobalFix " + upiInfo.bookingRef)}`
+    : "";
+
+  const submitUtr = async () => {
+    setBusy("utr");
+    try {
+      const { data } = await api.post(`/payments/upi-direct/${booking._id}/utr`, { utr });
+      toast(data.message, "ok");
+      setUpiInfo(null);
+      setMsg({ type: "ok", text: data.message });
+      setTimeout(onPaid, 1200);
+    } catch (err) {
+      setMsg({ type: "err", text: getErrorMessage(err) });
+    } finally {
+      setBusy("");
+    }
+  };
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
@@ -161,6 +196,48 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
           </p>
         )}
 
+        {upiInfo ? (
+          <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50/60 p-4 text-center">
+            <p className="text-[11px] font-mono uppercase tracking-widest text-brand-700">Pay ₹{upiInfo.amount.toLocaleString("en-IN")} to {upiInfo.upi.payeeName}</p>
+            <a href={upiLink} className="block mt-2 mx-auto w-fit">
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=${encodeURIComponent(upiLink)}`}
+                alt="Scan to pay via any UPI app"
+                className="w-[170px] h-[170px] rounded-lg bg-white p-1 border border-brand-100"
+              />
+            </a>
+            <div className="mt-2 flex items-center justify-center gap-2">
+              <code className="text-sm font-semibold text-zinc-900">{upiInfo.upi.upiId}</code>
+              <button
+                onClick={() => navigator.clipboard?.writeText(upiInfo.upi.upiId)}
+                className="text-xs px-2 py-1 rounded-full bg-white border border-zinc-200 hover:bg-zinc-50"
+              >
+                Copy
+              </button>
+            </div>
+            <p className="text-xs text-zinc-500 mt-1">Ref: {upiInfo.bookingRef} · scan, or open any UPI app on your phone</p>
+            <input
+              value={utr}
+              onChange={(e) => setUtr(e.target.value)}
+              placeholder="Enter the 12-digit UPI reference (UTR)"
+              inputMode="numeric"
+              className="mt-3 w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+            />
+            <div className="mt-3 flex gap-2 justify-center">
+              <button onClick={() => setUpiInfo(null)} className="px-4 py-2 rounded-full text-sm text-zinc-600 hover:bg-zinc-100">
+                Back
+              </button>
+              <button
+                onClick={submitUtr}
+                disabled={busy === "utr" || utr.trim().length < 8}
+                className="px-5 py-2 rounded-full bg-brand-600 text-white text-sm font-medium hover:bg-brand-500 disabled:opacity-50"
+              >
+                {busy === "utr" ? "Submitting…" : "I've paid — submit reference"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
         <button
           onClick={payOnline}
           disabled={!!busy}
@@ -169,12 +246,21 @@ const PaymentModal = ({ booking, onClose, onPaid }) => {
           {busy === "online" ? "Processing…" : walletUse > 0 ? `💳 Pay ₹${payable} online (UPI / Card)` : "💳 Pay online (UPI / Card)"}
         </button>
         <button
+          onClick={startUpi}
+          disabled={!!busy}
+          className="mt-2 w-full py-3 rounded-full bg-white border border-brand-300 text-brand-700 font-medium hover:bg-brand-50 disabled:opacity-60"
+        >
+          {busy === "upi" ? "Opening…" : "📲 Pay via UPI QR (GPay / PhonePe / Paytm)"}
+        </button>
+        <button
           onClick={payCash}
           disabled={!!busy}
           className="mt-2 w-full py-3 rounded-full border border-zinc-300 text-zinc-700 font-medium hover:bg-zinc-50 disabled:opacity-60"
         >
           {busy === "cash" ? "Recording…" : "💵 I paid cash to the professional"}
         </button>
+          </>
+        )}
         <p className="text-[11px] text-zinc-400 text-center mt-3">
           15% platform fee is included in the final bill
         </p>
@@ -667,6 +753,8 @@ export default function MyBookings() {
                 if (!pay) return null;
                 if (pay.status === "created" && pay.method === "cash")
                   return <span className="text-sm px-4 py-2 rounded-full bg-amber-50 text-amber-700 border border-amber-200">⏳ Waiting for the professional to confirm cash</span>;
+                if (pay.status === "created" && pay.method === "upi_direct")
+                  return <span className="text-sm px-4 py-2 rounded-full bg-amber-50 text-amber-700 border border-amber-200">⏳ Verifying your UPI payment (UTR {pay.upi?.utr})</span>;
                 if (pay.status === "failed" && pay.method === "cash")
                   return <span className="text-sm px-4 py-2 rounded-full bg-red-50 text-red-700 border border-red-200">Cash claim disputed — please settle or pay online</span>;
                 return null;

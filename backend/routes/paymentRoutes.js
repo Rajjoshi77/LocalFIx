@@ -23,6 +23,10 @@ import {
   listRefunds,
   decideRefund,
   confirmCash,
+  upiDirectPay,
+  submitUpiUtr,
+  upiQueue,
+  decideUpi,
 } from "../controllers/paymentController.js";
 import { razorpayWebhook } from "../controllers/webhookController.js";
 
@@ -39,8 +43,12 @@ router.post("/verify", payLimiter, authorize("customer"), verifyPayment);
 router.post("/mock-pay/:bookingId", payLimiter, authorize("customer"), mockPay);
 router.post("/cash/:bookingId", payLimiter, authorize("customer"), payCash);
 router.post("/booking/:bookingId/refund-request", payLimiter, authorize("customer"), requestRefund);
+router.post("/upi-direct/:bookingId", payLimiter, authorize("customer"), upiDirectPay);
+router.post("/upi-direct/:bookingId/utr", payLimiter, authorize("customer"), submitUpiUtr);
 
 // Admin
+router.get("/upi-queue", authorize("admin"), upiQueue);
+router.post("/upi/:paymentId/decision", payLimiter, authorize("admin"), decideUpi);
 router.get("/refunds", authorize("admin"), listRefunds);
 router.post("/refunds/:paymentId/decision", payLimiter, authorize("admin"), decideRefund);
 router.get("/booking/:bookingId", getBookingPayment);
