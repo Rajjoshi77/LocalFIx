@@ -358,6 +358,7 @@ const FILTER_MAP = Object.fromEntries(
 
 export default function ProviderBookings() {
   usePageTitle("Booking Requests");
+  const toast = useToast();
   const [bookings, setBookings] = useState(null);
   const [stats, setStats] = useState(null);
   const [payments, setPayments] = useState(null);
